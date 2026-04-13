@@ -16,10 +16,11 @@ interface Props {
 
 const ConflictResolutionCard: React.FC<Props> = ({ open, conflict, onClose }) => {
   const loadGoogleEvents = useCalendarStore((s) => s.loadGoogleEvents);
+  const events = useCalendarStore((s) => s.events);
   const [showAlternatives, setShowAlternatives] = useState(false);
   const [applying, setApplying] = useState(false);
 
-  const primary = generateResolutions(conflict);
+  const primary = generateResolutions(conflict, events);
   const alternatives = getAlternativeResolutions(conflict);
   const movedEvent = conflict.newEvent;
 

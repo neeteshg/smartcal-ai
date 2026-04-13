@@ -6,7 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 import Onboarding from '@/components/Onboarding';
 import DayView from '@/components/DayView';
 import WeekView from '@/components/WeekView';
-import TaskPanel from '@/components/TaskPanel';
 import BottomNav from '@/components/BottomNav';
 import DesktopLayout from '@/components/DesktopLayout';
 import ProfileScreen from '@/components/ProfileScreen';
@@ -110,8 +109,6 @@ const Index = () => {
 
   const renderTab = () => {
     switch (activeTab) {
-      case 'tasks':
-        return <TaskPanel />;
       case 'profile':
         return <ProfileScreen />;
       case 'week':

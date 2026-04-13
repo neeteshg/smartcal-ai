@@ -4,6 +4,8 @@ import { Car, UtensilsCrossed, BookOpen, Coffee, AlertTriangle, Check, X, Zap, A
 import { AISuggestion, SuggestionCategory, CalEvent } from '@/lib/data';
 import { generateSuggestions } from '@/lib/suggestions';
 import { useCalendarStore } from '@/store/useCalendarStore';
+import { useTaskStore } from '@/store/useTaskStore';
+import { findNextFreeSlot, formatSlotTime } from '@/lib/scheduling';
 import RebalancePanel from './RebalancePanel';
 import FocusModeCard from './FocusModeCard';
 
@@ -80,16 +82,17 @@ interface Props {
 
 const AISuggestionsSheet: React.FC<Props> = () => {
   const { addEvent, events } = useCalendarStore();
+  const { tasks, scheduleTask } = useTaskStore();
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [showRebalance, setShowRebalance] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [hasNewDot, setHasNewDot] = useState(true);
   const [acceptedAll, setAcceptedAll] = useState(false);
 
-  // Dynamically generate AI suggestions from current events
+  // Dynamically generate AI suggestions from current events + unscheduled tasks
   const dynamicSuggestions: AISuggestion[] = React.useMemo(() => {
     const suggestedEvents = generateSuggestions(events);
-    return suggestedEvents.map((e, i) => {
+    const eventSuggestions = suggestedEvents.map((e, i) => {
       const categoryMap: Record<string, SuggestionCategory> = {
         travel: 'travel', meal: 'meal', study: 'study', break: 'break',
       };
@@ -107,7 +110,28 @@ const AISuggestionsSheet: React.FC<Props> = () => {
         endMin: e.endMin,
       };
     });
-  }, [events]);
+
+    // Add suggestions from unscheduled tasks with estimatedMinutes
+    const unscheduledTasks = tasks.filter((t) => !t.completed && !t.scheduled && t.estimatedMinutes);
+    const taskSuggestions: AISuggestion[] = unscheduledTasks.map((task) => {
+      const slot = findNextFreeSlot(events, task.estimatedMinutes || 60);
+      return {
+        id: `task-suggest-${task.id}`,
+        category: 'study' as SuggestionCategory,
+        title: task.title,
+        subtitle: slot ? formatSlotTime(slot) : 'No slot found',
+        detail: `From your to-do list${task.dueDate ? ` · Due ${task.dueDate}` : ''}`,
+        priority: task.priority === 'High' ? 3 : task.priority === 'Medium' ? 2 : 1,
+        startHour: slot?.startHour,
+        startMin: slot?.startMin,
+        endHour: slot?.endHour,
+        endMin: slot?.endMin,
+        _taskId: task.id,
+      } as AISuggestion & { _taskId?: string };
+    }).filter((s) => s.startHour != null);
+
+    return [...eventSuggestions, ...taskSuggestions];
+  }, [events, tasks]);
 
   const longStudyBlocks = events.filter(
     (e) => e.type === 'study' && (e.endHour * 60 + e.endMin) - (e.startHour * 60 + e.startMin) >= 120
@@ -117,12 +141,13 @@ const AISuggestionsSheet: React.FC<Props> = () => {
     if (expanded && hasNewDot) setHasNewDot(false);
   }, [expanded, hasNewDot]);
 
-  const handleAdd = (s: AISuggestion) => {
+  const handleAdd = (s: AISuggestion & { _taskId?: string }) => {
     const typeMap: Record<SuggestionCategory, CalEvent['type']> = {
       travel: 'travel', meal: 'meal', study: 'study', break: 'break', conflict: 'class',
     };
+    const eventId = `ai-${Date.now()}-${s.id}`;
     const event: CalEvent = {
-      id: `ai-${Date.now()}-${s.id}`,
+      id: eventId,
       title: s.title,
       startHour: s.startHour ?? 16,
       startMin: s.startMin ?? 0,
@@ -133,6 +158,10 @@ const AISuggestionsSheet: React.FC<Props> = () => {
       aiNote: s.detail,
     };
     addEvent(event);
+    // If this suggestion came from a task, mark the task as scheduled
+    if (s._taskId) {
+      scheduleTask(s._taskId, eventId);
+    }
     setDismissed((d) => new Set(d).add(s.id));
     setHasNewDot(true);
   };

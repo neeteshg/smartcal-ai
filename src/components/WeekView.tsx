@@ -157,6 +157,7 @@ const WeekView: React.FC = () => {
         <div className="grid grid-cols-7 gap-px px-2 pt-3 pb-2 sticky top-0 bg-background/95 backdrop-blur-sm z-10">
           {DAYS.map((day, i) => {
             const isToday = isCurrentWeek && i === todayDow;
+            const dayEventCount = eventsByDay[i]?.length ?? 0;
             return (
               <button
                 key={day}
@@ -173,6 +174,11 @@ const WeekView: React.FC = () => {
                 >
                   {weekDates[i]}
                 </span>
+                {dayEventCount > 0 && (
+                  <span className="text-[7px] font-medium" style={{ color: isToday ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.6)' }}>
+                    {dayEventCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -186,42 +192,95 @@ const WeekView: React.FC = () => {
           {DAYS.map((_, dayIdx) => {
             const isToday = isCurrentWeek && dayIdx === todayDow;
             const dayEvents = eventsByDay[dayIdx];
+
+            // Group events by time period
+            const morningEvents = dayEvents.filter((e) => e.startHour < 12);
+            const afternoonEvents = dayEvents.filter((e) => e.startHour >= 12 && e.startHour < 17);
+            const eveningEvents = dayEvents.filter((e) => e.startHour >= 17);
+
+            const renderPill = (event: CalEvent) => {
+              const hasConflict = conflictingIds.has(event.id);
+              const isAiSuggested = event.aiGenerated && !event.aiAccepted;
+              const isTier1 = event.type === 'class' && !isAiSuggested;
+              const timeLabel = `${event.startHour > 12 ? event.startHour - 12 : event.startHour}${event.startMin ? ':' + String(event.startMin).padStart(2, '0') : ''}${event.startHour >= 12 ? 'p' : 'a'}`;
+
+              const pillBgMap: Record<string, string> = {
+                class: 'rgba(0,212,255,0.10)',
+                travel: 'rgba(191,95,255,0.10)',
+                meal: 'rgba(0,255,148,0.10)',
+                study: 'rgba(255,138,0,0.10)',
+                break: 'rgba(255,224,61,0.10)',
+              };
+
+              return (
+                <button
+                  key={event.id}
+                  onClick={() => setPopupEvent(event)}
+                  className={`w-full rounded-md px-1 py-1.5 text-left overflow-hidden relative ${
+                    hasConflict ? 'ring-1 ring-destructive/50' : ''
+                  }`}
+                  style={{
+                    backgroundColor: isAiSuggested ? 'transparent' : (pillBgMap[event.type] || 'transparent'),
+                    borderLeft: isAiSuggested ? pillBorderAi[event.type] : pillBorder[event.type],
+                    border: isAiSuggested ? undefined : undefined,
+                    borderRight: 'none',
+                    borderTop: 'none',
+                    borderBottom: 'none',
+                  }}
+                >
+                  <div className={`text-[8px] font-semibold leading-tight ${pillText[event.type] || ''}`}
+                    style={{ opacity: 0.7 }}
+                  >
+                    {timeLabel}
+                  </div>
+                  <div className={`text-[9px] ${isTier1 ? 'font-bold' : 'font-medium'} leading-tight truncate ${isAiSuggested ? '' : (pillText[event.type] || '')}`}
+                    style={isAiSuggested ? { color: 'hsl(var(--muted-foreground))' } : undefined}
+                  >
+                    {event.title}
+                  </div>
+                  {isAiSuggested && (
+                    <div className="flex items-center gap-0.5">
+                      <span className="text-[6px]" style={{ color: 'hsl(var(--muted-foreground))' }}>AI</span>
+                    </div>
+                  )}
+                </button>
+              );
+            };
+
+            const renderSection = (label: string, sectionEvents: CalEvent[]) => {
+              if (sectionEvents.length === 0) return null;
+              return (
+                <div key={label}>
+                  <div className="text-[7px] uppercase tracking-wider font-semibold px-0.5 mt-1 mb-0.5"
+                    style={{ color: 'hsl(var(--muted-foreground) / 0.5)' }}
+                  >
+                    {label}
+                  </div>
+                  <div className="space-y-0.5">
+                    {sectionEvents.map(renderPill)}
+                  </div>
+                </div>
+              );
+            };
+
             return (
               <div
                 key={dayIdx}
-                className={`rounded-lg px-0.5 py-1 space-y-1 min-w-0 transition-colors ${
+                className={`rounded-lg px-0.5 py-1 min-w-0 min-h-[120px] transition-colors ${
                   isToday ? 'border-l-[3px] border-primary bg-primary/[0.03]' : ''
                 }`}
               >
-                {dayEvents.map((event) => {
-                  const hasConflict = conflictingIds.has(event.id);
-                  const isAiSuggested = event.aiGenerated && !event.aiAccepted;
-                  const isTier1 = event.type === 'class' && !isAiSuggested;
-                  return (
-                    <button
-                      key={event.id}
-                      onClick={() => setPopupEvent(event)}
-                      className={`w-full rounded-md px-1 py-1 text-left overflow-hidden relative ${isTier1 ? pillBg[event.type] : ''} ${
-                        hasConflict ? 'ring-1 ring-destructive/50' : ''
-                      }`}
-                      style={{
-                        border: '1px solid hsl(var(--border))',
-                        borderLeft: isAiSuggested ? pillBorderAi[event.type] : pillBorder[event.type],
-                      }}
-                    >
-                      <div className={`text-[7px] ${isTier1 ? 'font-bold' : 'font-medium'} leading-tight truncate ${isAiSuggested ? '' : (pillText[event.type] || '')}`}
-                        style={isAiSuggested ? { color: 'hsl(var(--muted-foreground))' } : undefined}
-                      >
-                        {event.title}
-                      </div>
-                      {isAiSuggested && (
-                        <div className="flex items-center gap-0.5">
-                          <span className="text-[6px]" style={{ color: 'hsl(var(--muted-foreground))' }}>AI</span>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+                {dayEvents.length === 0 ? (
+                  <div className="flex items-center justify-center h-full min-h-[80px]">
+                    <span className="text-[8px] text-muted-foreground/40">—</span>
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    {renderSection('am', morningEvents)}
+                    {renderSection('pm', afternoonEvents)}
+                    {renderSection('eve', eveningEvents)}
+                  </div>
+                )}
               </div>
             );
           })}

@@ -5,6 +5,9 @@ import { CalEvent, formatTime } from '@/lib/data';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { findAllConflicts } from '@/lib/conflicts';
+import { deleteEventFromGoogle } from '@/lib/googleCalendar';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -21,21 +24,35 @@ const eventTypeLabel: Record<string, { label: string; color: string }> = {
 };
 
 const EventDetailModal: React.FC<Props> = ({ event, onClose }) => {
-  const { removeEvent, events } = useCalendarStore();
+  const { removeEvent, events, loadGoogleEvents } = useCalendarStore();
   const { tasks } = useTaskStore();
   const [deleting, setDeleting] = React.useState(false);
 
   const linkedTask = event ? tasks.find((t) => t.scheduledEventId === event.id) : null;
 
-  const handleDelete = () => {
-    if (event) {
-      setDeleting(true);
-      setTimeout(() => {
-        removeEvent(event.id);
-        setDeleting(false);
-        onClose();
-      }, 300);
+  const handleDelete = async () => {
+    if (!event) return;
+    setDeleting(true);
+
+    // If the event is synced with Google Calendar, delete it there too
+    if (event.googleEventId) {
+      try {
+        let token = (await supabase.auth.getSession()).data.session?.provider_token ?? null;
+        if (!token) token = localStorage.getItem('smartcal-google-token');
+        if (token) {
+          await deleteEventFromGoogle(token, event.googleEventId);
+          toast.success('Deleted from Google Calendar');
+        }
+      } catch (err) {
+        console.error('Failed to delete from Google Calendar:', err);
+        toast.error('Deleted locally but failed to remove from Google Calendar');
+      }
     }
+
+    removeEvent(event.id);
+    await loadGoogleEvents();
+    setDeleting(false);
+    onClose();
   };
 
   const handleDragEnd = (_: any, info: PanInfo) => {

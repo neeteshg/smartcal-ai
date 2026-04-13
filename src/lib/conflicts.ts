@@ -75,29 +75,54 @@ function roundUpTo5(minutes: number): number {
   return Math.ceil(minutes / 5) * 5;
 }
 
-/** Primary resolution: move the later event to 15 min after the earlier one ends (rounded to nearest 5 min) */
-export function generateResolutions(conflict: Conflict): Resolution {
+/** Primary resolution: move the later event to after the earlier one ends, verified clear of ALL other events */
+export function generateResolutions(conflict: Conflict, allEvents: CalEvent[] = []): Resolution {
   const { existingEvent, newEvent } = conflict;
   const existingEnd = toMin(existingEvent.endHour, existingEvent.endMin);
   const duration = toMin(newEvent.endHour, newEvent.endMin) - toMin(newEvent.startHour, newEvent.startMin);
 
-  const rescheduleStart = roundUpTo5(existingEnd + 15);
+  // Get all same-day events (excluding the conflicting newEvent itself)
+  const sameDayEvents = allEvents
+    .filter((e) => e.id !== newEvent.id && sameDay(e, newEvent))
+    .map((e) => ({ start: toMin(e.startHour, e.startMin), end: toMin(e.endHour, e.endMin) }))
+    .sort((a, b) => a.start - b.start);
+
+  // Start scanning from 15 min after the existing event ends
+  let candidateStart = roundUpTo5(existingEnd + 15);
+  const MAX_TIME = 22 * 60; // 10 PM
+
+  // Scan forward in 15-min increments until we find a clear slot
+  while (candidateStart + duration <= MAX_TIME) {
+    const candidateEnd = candidateStart + duration;
+    const hasOverlap = sameDayEvents.some(
+      (e) => candidateStart < e.end && candidateEnd > e.start
+    );
+    if (!hasOverlap) break;
+    candidateStart = roundUpTo5(candidateStart + 15);
+  }
+
+  const rescheduleStart = candidateStart;
   const rescheduleEnd = rescheduleStart + duration;
   const rsH = Math.floor(rescheduleStart / 60);
   const rsM = rescheduleStart % 60;
   const reH = Math.floor(rescheduleEnd / 60);
   const reM = rescheduleEnd % 60;
 
+  const isValid = rescheduleEnd <= MAX_TIME;
+
   return {
     id: 'reschedule',
     label: `Reschedule to ${formatTime(rsH, rsM)}`,
-    description: `Move "${newEvent.title}" to ${formatTime(rsH, rsM)} – ${formatTime(reH, reM)}`,
-    impact: 'Travel buffer included. No other events affected.',
-    recommended: true,
-    newStartHour: rsH,
-    newStartMin: rsM,
-    newEndHour: reH,
-    newEndMin: reM,
+    description: isValid
+      ? `Move "${newEvent.title}" to ${formatTime(rsH, rsM)} – ${formatTime(reH, reM)}`
+      : `No available slot found today for "${newEvent.title}"`,
+    impact: isValid ? 'No other events affected.' : 'Consider moving to another day.',
+    recommended: isValid,
+    warning: !isValid,
+    newStartHour: isValid ? rsH : undefined,
+    newStartMin: isValid ? rsM : undefined,
+    newEndHour: isValid ? reH : undefined,
+    newEndMin: isValid ? reM : undefined,
   };
 }
 
