@@ -35,10 +35,10 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
     const targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + dateOffset);
 
-    const sH = parseInt(startHour);
-    const sM = parseInt(startMin);
-    const eH = parseInt(endHour);
-    const eM = parseInt(endMin);
+    const sH = parseInt(startHour) || 0;
+    const sM = parseInt(startMin) || 0;
+    const eH = parseInt(endHour) || 0;
+    const eM = parseInt(endMin) || 0;
 
     const startDate = new Date(targetDate);
     startDate.setHours(sH, sM, 0, 0);
@@ -61,9 +61,15 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
     };
   };
 
-  // Live conflict preview
-  const previewEvent = buildEvent();
-  const liveConflicts = detectConflicts(previewEvent, events);
+  // Live conflict preview (safe against partial input)
+  let previewEvent: CalEvent | null = null;
+  let liveConflicts: Conflict[] = [];
+  try {
+    previewEvent = buildEvent();
+    liveConflicts = detectConflicts(previewEvent, events);
+  } catch {
+    // Ignore errors from incomplete time input
+  }
 
   // Push event to Google Calendar if authenticated
   const syncToGoogle = async (event: CalEvent) => {
