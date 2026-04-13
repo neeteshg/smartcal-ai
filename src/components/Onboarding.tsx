@@ -231,6 +231,7 @@ const PersonalizationScreen: React.FC<{ onComplete: () => void }> = ({ onComplet
   const [uni, setUni] = useState('');
   const [homeAddress, setHomeAddress] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showHousingDropdown, setShowHousingDropdown] = useState(false);
   const updateProfile = useProfileStore((s) => s.updateProfile);
   const updatePreferences = useProfileStore((s) => s.updatePreferences);
   const loadGoogleEvents = useCalendarStore((s) => s.loadGoogleEvents);
@@ -387,21 +388,61 @@ const PersonalizationScreen: React.FC<{ onComplete: () => void }> = ({ onComplet
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
-          className="ios-card p-4"
+          className="ios-card p-4 relative"
         >
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
             Where do you live?
           </label>
           <p className="text-[10px] text-muted-foreground/60 mb-2.5">Used to estimate your commute to campus</p>
           <div className="relative">
-            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
             <Input
               placeholder="e.g. USC Village, off-campus apartment..."
               value={homeAddress}
-              onChange={(e) => setHomeAddress(e.target.value)}
+              onChange={(e) => {
+                setHomeAddress(e.target.value);
+                setShowHousingDropdown(true);
+              }}
+              onFocus={() => setShowHousingDropdown(true)}
               className="h-11 rounded-xl pl-9"
             />
           </div>
+          <AnimatePresence>
+            {showHousingDropdown && (() => {
+              const uscHousing = [
+                'USC Village', 'Lorenzo', 'Gateway', 'University Park',
+                'Parkside Arts & Humanities', 'Parkside International',
+                'McCarthy Honors', 'Birnkrant', 'Fluor Tower', 'New North',
+                'Trojan Hall', 'Off-campus apartment', 'Off-campus house',
+              ];
+              const filteredHousing = homeAddress
+                ? uscHousing.filter((h) => h.toLowerCase().includes(homeAddress.toLowerCase()))
+                : uscHousing;
+              return filteredHousing.length > 0 ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="absolute left-4 right-4 mt-1 bg-popover border border-border rounded-xl shadow-lg z-10 max-h-36 overflow-y-auto"
+                >
+                  {filteredHousing.slice(0, 6).map((h) => (
+                    <button
+                      key={h}
+                      onClick={() => {
+                        setHomeAddress(h);
+                        setShowHousingDropdown(false);
+                      }}
+                      className={`w-full text-left px-3 py-2.5 text-sm hover:bg-card transition-colors first:rounded-t-xl last:rounded-b-xl ${
+                        homeAddress === h ? 'bg-primary/10 text-primary font-medium' : 'text-foreground'
+                      }`}
+                    >
+                      {h}
+                    </button>
+                  ))}
+                </motion.div>
+              ) : null;
+            })()}
+          </AnimatePresence>
         </motion.div>
       </div>
 

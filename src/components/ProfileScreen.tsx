@@ -9,6 +9,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import AchievementBadges from './AchievementBadges';
 import SettingsScreen from './SettingsScreen';
 import { supabase } from '@/integrations/supabase/client';
+import { calculateHealthScore } from '@/lib/healthScore';
 
 const avatarOptions = ['🎓', '👨‍💻', '👩‍💻', '🧑‍🔬', '👨‍🎨', '👩‍⚕️', '🦊', '🐱', '🌟', '🎯', '🚀', '🎵'];
 
@@ -30,20 +31,38 @@ const ProfileScreen: React.FC = () => {
   const { assignments } = useStudyStore();
   const { tasks } = useTaskStore();
 
-  // Stats
-  const totalStudyHours = assignments.reduce((acc, a) => {
-    const done = a.sessions.filter((s) => s.completed).length;
-    return acc + done * 1.5; // ~1.5h per session
-  }, 0);
+  const { events } = useCalendarStore();
+
+  // Stats — compute from real data
+  const totalStudyHours = (() => {
+    // Sum hours from study sessions in assignments
+    const fromAssignments = assignments.reduce((acc, a) => {
+      const done = a.sessions.filter((s) => s.completed).length;
+      return acc + done * 1.5;
+    }, 0);
+    // Sum hours from study-type events on today's calendar
+    const fromEvents = events
+      .filter((e) => e.type === 'study')
+      .reduce((acc, e) => acc + ((e.endHour * 60 + e.endMin) - (e.startHour * 60 + e.startMin)) / 60, 0);
+    return Math.round((fromAssignments + fromEvents) * 10) / 10;
+  })();
+
   const completedTasks = tasks.filter((t) => t.completed).length;
-  const aiAcceptedPct = 73; // mock
-  const healthScore = 7.8; // mock
+
+  const aiAcceptedPct = (() => {
+    const aiEvents = events.filter((e) => e.aiGenerated);
+    if (aiEvents.length === 0) return 0;
+    const accepted = aiEvents.filter((e) => e.aiAccepted).length;
+    return Math.round((accepted / aiEvents.length) * 100);
+  })();
+
+  const healthScoreResult = calculateHealthScore(events);
 
   const stats = [
-    { label: 'Study Hours', value: `${Math.round(totalStudyHours || 47)}h`, icon: BookOpen, color: 'hsl(32, 100%, 50%)' },
-    { label: 'Tasks Done', value: `${completedTasks || 23}`, icon: CheckCircle2, color: 'hsl(155, 100%, 50%)' },
+    { label: 'Study Hours', value: `${totalStudyHours || 0}h`, icon: BookOpen, color: 'hsl(32, 100%, 50%)' },
+    { label: 'Tasks Done', value: `${completedTasks}`, icon: CheckCircle2, color: 'hsl(155, 100%, 50%)' },
     { label: 'AI Accepted', value: `${aiAcceptedPct}%`, icon: Sparkles, color: 'hsl(var(--primary))' },
-    { label: 'Health', value: `${healthScore}`, icon: Heart, color: 'hsl(276, 100%, 69%)' },
+    { label: 'Health', value: `${healthScoreResult.score}`, icon: Heart, color: 'hsl(276, 100%, 69%)' },
   ];
 
   if (showSettings) {

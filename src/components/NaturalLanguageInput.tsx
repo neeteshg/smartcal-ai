@@ -145,6 +145,17 @@ const NaturalLanguageInput: React.FC = () => {
     const endHour = Math.floor(endTotalMin / 60);
     const endMin = endTotalMin % 60;
 
+    // Compute the actual target date for this event
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + parsed.dateOffset);
+    const year = targetDate.getFullYear();
+    const month = targetDate.getMonth();
+    const day = targetDate.getDate();
+
+    const startDate = new Date(year, month, day, parsed.startHour, parsed.startMin);
+    const endDate = new Date(year, month, day, endHour, endMin);
+    const dayOfWeek = (targetDate.getDay() + 6) % 7; // Monday=0
+
     const event: CalEvent = {
       id: `nl-${Date.now()}`,
       title: parsed.title,
@@ -153,6 +164,9 @@ const NaturalLanguageInput: React.FC = () => {
       endHour,
       endMin,
       type: parsed.type,
+      startISO: startDate.toISOString(),
+      endISO: endDate.toISOString(),
+      dayOfWeek,
     };
 
     addEvent(event);

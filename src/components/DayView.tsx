@@ -29,10 +29,6 @@ const HOUR_HEIGHT = 64;
 const START_HOUR = 7;
 const END_HOUR = 22;
 
-// Demo simulated current time: 2:30 PM (14:30)
-const DEMO_CURRENT_HOUR = 14;
-const DEMO_CURRENT_MIN = 30;
-const DEMO_CURRENT_TOTAL = DEMO_CURRENT_HOUR * 60 + DEMO_CURRENT_MIN;
 
 const eventTypeClass: Record<string, string> = {
   class: 'cal-event-class',
@@ -501,7 +497,7 @@ const DayView: React.FC = () => {
             const gapMinutes = nextEventStart
               ? (nextEventStart.startHour * 60 + nextEventStart.startMin) - hourStart
               : 60;
-            const showFreePrompt = !hasEvent && gapMinutes >= 30 && aiRevealed;
+            const showFreePrompt = !hasEvent && gapMinutes >= 30 && aiRevealed && (dateOffset !== 0 || hourEnd > currentTotalMin);
 
             return (
               <div

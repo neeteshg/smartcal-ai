@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCalendarStore } from '@/store/useCalendarStore';
-import { CalEvent, weekEvents, formatTime } from '@/lib/data';
+import { CalEvent, formatTime } from '@/lib/data';
 import { findAllConflicts } from '@/lib/conflicts';
 import EventDetailModal from './EventDetailModal';
 import ViewToggle from './ViewToggle';
@@ -65,10 +65,22 @@ const WeekView: React.FC = () => {
     return d.getDate();
   });
 
-  const allWeekEvents: CalEvent[] = [
-    ...events.map((e) => ({ ...e, dayOfWeek: e.dayOfWeek ?? todayDow })),
-    ...weekEvents,
-  ];
+  // Filter store events to only those that fall within the displayed week
+  const allWeekEvents: CalEvent[] = events.filter((e) => {
+    if (e.startISO) {
+      const eventDate = new Date(e.startISO);
+      return eventDate >= monday && eventDate <= sunday;
+    }
+    // Demo/local events with dayOfWeek — show on current week only
+    return weekOffset === 0;
+  }).map((e) => {
+    // Assign correct dayOfWeek from startISO if available
+    if (e.startISO) {
+      const eventDate = new Date(e.startISO);
+      return { ...e, dayOfWeek: (eventDate.getDay() + 6) % 7 };
+    }
+    return { ...e, dayOfWeek: e.dayOfWeek ?? todayDow };
+  });
 
   const conflicts = findAllConflicts(allWeekEvents);
   const conflictingIds = new Set(conflicts.flatMap((c) => [c.existingEvent.id, c.newEvent.id]));
