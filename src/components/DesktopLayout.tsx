@@ -4,6 +4,7 @@ import { useCalendarStore } from '@/store/useCalendarStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import DesktopTopBar from './DesktopTopBar';
 import DayView from './DayView';
+import WeekView from './WeekView';
 import TaskPanel from './TaskPanel';
 import ProfileScreen from './ProfileScreen';
 import NewEventSheet from './NewEventSheet';
@@ -19,6 +20,8 @@ const DesktopLayout: React.FC = () => {
         return <TaskPanel />;
       case 'profile':
         return <ProfileScreen />;
+      case 'week':
+        return <WeekView />;
       default:
         return <DayView />;
     }

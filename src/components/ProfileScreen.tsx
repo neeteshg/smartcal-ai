@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Snowflake, BookOpen, CheckCircle2, Sparkles, Heart, Edit3, LogOut } from 'lucide-react';
+import { Settings, Snowflake, BookOpen, CheckCircle2, Sparkles, Heart, Edit3, LogOut, ArrowLeft } from 'lucide-react';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useGamificationStore } from '@/store/useGamificationStore';
@@ -25,6 +25,7 @@ const ProfileScreen: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const { profile, updateProfile } = useProfileStore();
+  const { setActiveTab } = useCalendarStore();
   const { streak, bestStreak, streakFreezeAvailable } = useGamificationStore();
   const { assignments } = useStudyStore();
   const { tasks } = useTaskStore();
@@ -53,7 +54,17 @@ const ProfileScreen: React.FC = () => {
     <div className="h-[100dvh] max-w-md lg:max-w-2xl mx-auto flex flex-col" style={{ backgroundColor: 'hsl(var(--background))' }}>
       {/* Header */}
       <header className="px-4 pt-12 pb-3 flex items-center justify-between sticky top-0 z-30" style={{ backgroundColor: 'hsl(var(--background))' }}>
-        <h1 className="text-lg font-bold" style={{ color: 'hsl(var(--foreground))' }}>Profile</h1>
+        <div className="flex items-center gap-2">
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={() => setActiveTab('day')}
+            className="w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ backgroundColor: 'hsl(var(--card))' }}
+          >
+            <ArrowLeft className="w-4.5 h-4.5" style={{ color: 'hsl(var(--muted-foreground))' }} />
+          </motion.button>
+          <h1 className="text-lg font-bold" style={{ color: 'hsl(var(--foreground))' }}>Profile</h1>
+        </div>
         <motion.button
           whileTap={{ scale: 0.85 }}
           onClick={() => setShowSettings(true)}
