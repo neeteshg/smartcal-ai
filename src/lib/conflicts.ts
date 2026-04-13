@@ -23,12 +23,39 @@ function toMin(h: number, m: number) {
   return h * 60 + m;
 }
 
+/** Check if two events are on the same calendar day */
+function sameDay(a: CalEvent, b: CalEvent): boolean {
+  // If both have ISO dates, compare by actual date
+  if (a.startISO && b.startISO) {
+    const aDate = new Date(a.startISO);
+    const bDate = new Date(b.startISO);
+    return (
+      aDate.getFullYear() === bDate.getFullYear() &&
+      aDate.getMonth() === bDate.getMonth() &&
+      aDate.getDate() === bDate.getDate()
+    );
+  }
+  // If both have dayOfWeek, compare by day of week
+  if (a.dayOfWeek !== undefined && b.dayOfWeek !== undefined) {
+    return a.dayOfWeek === b.dayOfWeek;
+  }
+  // If one has ISO and the other has dayOfWeek, compare day-of-week
+  if (a.startISO && b.dayOfWeek !== undefined) {
+    return ((new Date(a.startISO).getDay() + 6) % 7) === b.dayOfWeek;
+  }
+  if (b.startISO && a.dayOfWeek !== undefined) {
+    return ((new Date(b.startISO).getDay() + 6) % 7) === a.dayOfWeek;
+  }
+  // No date info on either — assume same day (legacy fallback)
+  return true;
+}
+
 export function detectConflicts(newEvent: CalEvent, events: CalEvent[]): Conflict[] {
   const nStart = toMin(newEvent.startHour, newEvent.startMin);
   const nEnd = toMin(newEvent.endHour, newEvent.endMin);
 
   return events
-    .filter((e) => e.id !== newEvent.id)
+    .filter((e) => e.id !== newEvent.id && sameDay(e, newEvent))
     .map((e) => {
       const eStart = toMin(e.startHour, e.startMin);
       const eEnd = toMin(e.endHour, e.endMin);
@@ -110,6 +137,7 @@ export function findAllConflicts(events: CalEvent[]): Conflict[] {
     for (let j = i + 1; j < events.length; j++) {
       const a = events[i];
       const b = events[j];
+      if (!sameDay(a, b)) continue;
       const aStart = toMin(a.startHour, a.startMin);
       const aEnd = toMin(a.endHour, a.endMin);
       const bStart = toMin(b.startHour, b.startMin);

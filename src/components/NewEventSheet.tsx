@@ -17,7 +17,7 @@ interface Props {
 }
 
 const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
-  const { addEvent, events, removeEvent } = useCalendarStore();
+  const { addEvent, events, removeEvent, dateOffset } = useCalendarStore();
   const [name, setName] = useState('');
   const [startHour, setStartHour] = useState('14');
   const [startMin, setStartMin] = useState('00');
@@ -30,17 +30,36 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
   const [pendingEvent, setPendingEvent] = useState<CalEvent | null>(null);
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
 
-  const buildEvent = (): CalEvent => ({
-    id: Date.now().toString(),
-    title: name || 'Untitled Event',
-    startHour: parseInt(startHour),
-    startMin: parseInt(startMin),
-    endHour: parseInt(endHour),
-    endMin: parseInt(endMin),
-    type: 'class',
-    location: location || undefined,
-    calendar: 'Personal',
-  });
+  const buildEvent = (): CalEvent => {
+    // Build the target date from the current dateOffset
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + dateOffset);
+
+    const sH = parseInt(startHour);
+    const sM = parseInt(startMin);
+    const eH = parseInt(endHour);
+    const eM = parseInt(endMin);
+
+    const startDate = new Date(targetDate);
+    startDate.setHours(sH, sM, 0, 0);
+    const endDate = new Date(targetDate);
+    endDate.setHours(eH, eM, 0, 0);
+
+    return {
+      id: Date.now().toString(),
+      title: name || 'Untitled Event',
+      startHour: sH,
+      startMin: sM,
+      endHour: eH,
+      endMin: eM,
+      type: 'class',
+      location: location || undefined,
+      calendar: 'Personal',
+      startISO: startDate.toISOString(),
+      endISO: endDate.toISOString(),
+      dayOfWeek: (targetDate.getDay() + 6) % 7, // Monday=0
+    };
+  };
 
   // Live conflict preview
   const previewEvent = buildEvent();
