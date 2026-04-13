@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Snowflake, BookOpen, CheckCircle2, Sparkles, Heart, Edit3 } from 'lucide-react';
+import { Settings, Snowflake, BookOpen, CheckCircle2, Sparkles, Heart, Edit3, LogOut } from 'lucide-react';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useGamificationStore } from '@/store/useGamificationStore';
@@ -8,6 +8,7 @@ import { useStudyStore } from '@/store/useStudyStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import AchievementBadges from './AchievementBadges';
 import SettingsScreen from './SettingsScreen';
+import { supabase } from '@/integrations/supabase/client';
 
 const avatarOptions = ['🎓', '👨‍💻', '👩‍💻', '🧑‍🔬', '👨‍🎨', '👩‍⚕️', '🦊', '🐱', '🌟', '🎯', '🚀', '🎵'];
 
@@ -201,6 +202,29 @@ const ProfileScreen: React.FC = () => {
                 );
               })}
             </div>
+          </motion.div>
+
+          {/* Sign Out */}
+          <motion.div variants={fadeUp}>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={async () => {
+                await supabase.auth.signOut();
+                localStorage.removeItem('smartcal-onboarded');
+                localStorage.removeItem('smartcal-google-token');
+                localStorage.removeItem('smartcal-google-token-saved-at');
+                window.location.reload();
+              }}
+              className="w-full py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
+              style={{
+                backgroundColor: 'hsl(var(--destructive) / 0.1)',
+                color: 'hsl(var(--destructive))',
+                border: '1px solid hsl(var(--destructive) / 0.2)',
+              }}
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out
+            </motion.button>
           </motion.div>
 
           {/* Achievements */}
