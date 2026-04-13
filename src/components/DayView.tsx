@@ -95,15 +95,22 @@ const DayView: React.FC = () => {
   const selectedDate = new Date();
   selectedDate.setDate(selectedDate.getDate() + dateOffset);
   const selectedDayOfWeek = (selectedDate.getDay() + 6) % 7; // Monday=0
-  const selectedDateStr = selectedDate.toISOString().slice(0, 10); // YYYY-MM-DD
+  // Use local date parts to avoid UTC timezone shift from toISOString()
+  const selectedYear = selectedDate.getFullYear();
+  const selectedMonth = selectedDate.getMonth();
+  const selectedDay = selectedDate.getDate();
 
   const dayFilteredEvents = events.filter((event) => {
-    // Google Calendar events have startISO — filter by exact date
+    // Google Calendar events have startISO — filter by exact local date
     if (event.startISO) {
-      const eventDate = event.startISO.slice(0, 10);
-      return eventDate === selectedDateStr;
+      const eventDate = new Date(event.startISO);
+      return (
+        eventDate.getFullYear() === selectedYear &&
+        eventDate.getMonth() === selectedMonth &&
+        eventDate.getDate() === selectedDay
+      );
     }
-    // Demo/local events use dayOfWeek — only show on matching day or if no dayOfWeek is set (show on day 0 / today)
+    // Demo/local events use dayOfWeek — only show on matching day
     if (event.dayOfWeek !== undefined) {
       return event.dayOfWeek === selectedDayOfWeek;
     }

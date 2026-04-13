@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { CalEvent, formatTime } from '@/lib/data';
 import { detectConflicts, Conflict, Resolution } from '@/lib/conflicts';
+import { writeEventToGoogle, calEventToGoogleEvent } from '@/lib/googleCalendar';
+import { supabase } from '@/integrations/supabase/client';
 import ConflictModal from './ConflictModal';
 
 interface Props {
@@ -44,6 +46,21 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
   const previewEvent = buildEvent();
   const liveConflicts = detectConflicts(previewEvent, events);
 
+  // Push event to Google Calendar if authenticated
+  const syncToGoogle = async (event: CalEvent) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.provider_token ?? localStorage.getItem('smartcal-google-token');
+      if (token) {
+        const payload = calEventToGoogleEvent(event);
+        await writeEventToGoogle(token, payload);
+        console.log('Event synced to Google Calendar:', event.title);
+      }
+    } catch (err) {
+      console.warn('Failed to sync event to Google Calendar:', err);
+    }
+  };
+
   const handleCreate = () => {
     const event = buildEvent();
     const found = detectConflicts(event, events);
@@ -53,6 +70,7 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
       setShowConflict(true);
     } else {
       addEvent(event);
+      syncToGoogle(event);
       resetAndClose();
     }
   };

@@ -5,6 +5,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import DesktopTopBar from './DesktopTopBar';
 import DayView from './DayView';
 import TaskPanel from './TaskPanel';
+import ProfileScreen from './ProfileScreen';
 import NewEventSheet from './NewEventSheet';
 
 const DesktopLayout: React.FC = () => {
@@ -16,6 +17,8 @@ const DesktopLayout: React.FC = () => {
     switch (activeTab) {
       case 'tasks':
         return <TaskPanel />;
+      case 'profile':
+        return <ProfileScreen />;
       default:
         return <DayView />;
     }

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search } from 'lucide-react';
+import { Search, User, LogOut } from 'lucide-react';
 import { useProfileStore } from '@/store/useProfileStore';
+import { useCalendarStore } from '@/store/useCalendarStore';
 import ViewToggle from './ViewToggle';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 const DesktopTopBar: React.FC<Props> = () => {
   const profile = useProfileStore((s) => s.profile);
+  const { activeTab, setActiveTab } = useCalendarStore();
 
   return (
     <header
@@ -38,8 +40,16 @@ const DesktopTopBar: React.FC<Props> = () => {
         </div>
 
         {/* Profile */}
-        <button className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-base hover:bg-primary/20 transition-colors">
-          {profile.avatarEmoji}
+        <button
+          onClick={() => setActiveTab('profile')}
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
+            activeTab === 'profile' ? 'bg-primary/15 text-primary' : 'hover:bg-muted text-muted-foreground'
+          }`}
+        >
+          <span className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-sm">
+            {profile.avatarEmoji}
+          </span>
+          <span className="text-xs font-medium hidden lg:inline">Profile</span>
         </button>
       </div>
     </header>
