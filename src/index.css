@@ -1,0 +1,340 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 220 13% 18%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 18%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 18%;
+
+    --primary: 214 100% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 262 52% 55%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 142 60% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 4 80% 56%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 90%;
+    --input: 220 13% 90%;
+    --ring: 214 100% 50%;
+
+    --radius: 0.5rem;
+
+    /* Google Calendar-inspired event colors */
+    --cal-blue: 214 100% 50%;
+    --cal-purple: 262 52% 55%;
+    --cal-green: 142 60% 45%;
+    --cal-orange: 24 95% 53%;
+    --cal-yellow: 45 93% 47%;
+    --cal-travel: 262 52% 55%;
+    --cal-meal: 142 60% 45%;
+    --cal-study: 24 95% 53%;
+    --cal-break: 45 93% 47%;
+
+    --placeholder: 220 9% 70%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 13% 18%;
+    --sidebar-primary: 214 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 96%;
+    --sidebar-accent-foreground: 220 13% 18%;
+    --sidebar-border: 220 13% 90%;
+    --sidebar-ring: 214 100% 50%;
+  }
+
+  .dark {
+    --background: 0 0% 98%;
+    --foreground: 220 13% 18%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 18%;
+    --primary: 214 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 262 52% 55%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+    --accent: 142 60% 45%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 4 80% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 90%;
+    --input: 220 13% 90%;
+    --ring: 214 100% 50%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 13% 18%;
+    --sidebar-primary: 214 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 96%;
+    --sidebar-accent-foreground: 220 13% 18%;
+    --sidebar-border: 220 13% 90%;
+    --sidebar-ring: 214 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Google Sans', 'Product Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html, body, #root {
+    background-color: hsl(0 0% 98%);
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  
+  .ios-card {
+    background-color: hsl(var(--card));
+    border-radius: 8px;
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .ios-card:hover,
+  .ios-card:active {
+    border-color: hsl(var(--primary) / 0.35);
+  }
+
+  /* ─── TIER 1: Non-negotiable (classes, jobs, exams) ─── */
+  .cal-event-class.tier-1 {
+    background-color: hsl(214 100% 50% / 0.2);
+    border: 1px solid hsl(214 100% 50% / 0.3);
+    border-left: 4px solid hsl(214 100% 50%);
+    color: hsl(214 100% 38%);
+  }
+  .cal-event-travel.tier-1 {
+    background-color: hsl(262 52% 55% / 0.2);
+    border: 1px solid hsl(262 52% 55% / 0.3);
+    border-left: 4px solid hsl(262 52% 55%);
+    color: hsl(262 52% 42%);
+  }
+  .cal-event-meal.tier-1 {
+    background-color: hsl(142 60% 45% / 0.2);
+    border: 1px solid hsl(142 60% 45% / 0.3);
+    border-left: 4px solid hsl(142 60% 45%);
+    color: hsl(142 60% 32%);
+  }
+  .cal-event-study.tier-1 {
+    background-color: hsl(24 95% 53% / 0.2);
+    border: 1px solid hsl(24 95% 53% / 0.3);
+    border-left: 4px solid hsl(24 95% 53%);
+    color: hsl(24 95% 38%);
+  }
+  .cal-event-break.tier-1 {
+    background-color: hsl(45 93% 47% / 0.2);
+    border: 1px solid hsl(45 93% 47% / 0.3);
+    border-left: 4px solid hsl(45 93% 47%);
+    color: hsl(45 93% 30%);
+  }
+
+  /* ─── TIER 2: Flexible (default) ─── */
+  .cal-event-class {
+    background-color: transparent;
+    border: 1px solid hsl(214 100% 50% / 0.2);
+    border-left: 3px solid hsl(214 100% 50% / 0.7);
+    color: hsl(214 100% 38%);
+  }
+  .cal-event-travel {
+    background-color: transparent;
+    border: 1px solid hsl(262 52% 55% / 0.2);
+    border-left: 3px solid hsl(262 52% 55% / 0.7);
+    color: hsl(262 52% 42%);
+  }
+  .cal-event-meal {
+    background-color: transparent;
+    border: 1px solid hsl(142 60% 45% / 0.2);
+    border-left: 3px solid hsl(142 60% 45% / 0.7);
+    color: hsl(142 60% 32%);
+  }
+  .cal-event-study {
+    background-color: transparent;
+    border: 1px solid hsl(24 95% 53% / 0.2);
+    border-left: 3px solid hsl(24 95% 53% / 0.7);
+    color: hsl(24 95% 38%);
+  }
+  .cal-event-break {
+    background-color: transparent;
+    border: 1px solid hsl(45 93% 47% / 0.2);
+    border-left: 3px solid hsl(45 93% 47% / 0.7);
+    color: hsl(45 93% 30%);
+  }
+
+  /* ─── TIER 3: AI-suggested ─── */
+  .cal-event-class.ai-tier-3 {
+    background-color: hsl(214 100% 50% / 0.08);
+    border: 2px dashed hsl(214 100% 50% / 0.4);
+    border-left: 2px dashed hsl(214 100% 50% / 0.4);
+    box-shadow: none;
+  }
+  .cal-event-travel.ai-tier-3 {
+    background-color: hsl(262 52% 55% / 0.08);
+    border: 2px dashed hsl(262 52% 55% / 0.4);
+    border-left: 2px dashed hsl(262 52% 55% / 0.4);
+    box-shadow: none;
+  }
+  .cal-event-meal.ai-tier-3 {
+    background-color: hsl(142 60% 45% / 0.08);
+    border: 2px dashed hsl(142 60% 45% / 0.4);
+    border-left: 2px dashed hsl(142 60% 45% / 0.4);
+    box-shadow: none;
+  }
+  .cal-event-study.ai-tier-3 {
+    background-color: hsl(24 95% 53% / 0.08);
+    border: 2px dashed hsl(24 95% 53% / 0.4);
+    border-left: 2px dashed hsl(24 95% 53% / 0.4);
+    box-shadow: none;
+  }
+  .cal-event-break.ai-tier-3 {
+    background-color: hsl(45 93% 47% / 0.08);
+    border: 2px dashed hsl(45 93% 47% / 0.4);
+    border-left: 2px dashed hsl(45 93% 47% / 0.4);
+    box-shadow: none;
+  }
+
+  .neon-btn {
+    transition: transform 0.15s ease;
+  }
+  .neon-btn:active {
+    transform: scale(0.97);
+  }
+
+  .nav-glow {
+    filter: none;
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--muted));
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(0 0% 100% / 0.5) 40%,
+      hsl(0 0% 100% / 0.8) 50%,
+      hsl(0 0% 100% / 0.5) 60%,
+      transparent 100%
+    );
+    animation: shimmer-slide 1.8s infinite;
+  }
+
+  /* Conflict highlight */
+  .conflict-highlight {
+    border: 1px dashed hsl(var(--destructive)) !important;
+  }
+
+  .float-animation {
+    animation: gentle-float 3s ease-in-out infinite;
+  }
+
+  .check-draw {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: check-draw 0.3s ease-out forwards;
+  }
+
+  .badge-bounce {
+    animation: badge-bounce 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .toggle-glow-on {
+    box-shadow: 0 0 4px hsl(var(--primary) / 0.3);
+  }
+
+  .btn-press {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  @media (min-width: 1024px) {
+    .ios-card:hover {
+      border-color: hsl(var(--primary) / 0.3);
+    }
+
+    .cal-event-class:hover,
+    .cal-event-travel:hover,
+    .cal-event-meal:hover,
+    .cal-event-study:hover,
+    .cal-event-break:hover {
+      filter: brightness(0.97);
+    }
+  }
+
+  .gpu-accelerated {
+    will-change: transform;
+    transform: translateZ(0);
+  }
+}
+
+/* ─── Keyframes ─── */
+
+@keyframes shimmer-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes badge-bounce {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.3); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+@keyframes neon-border-flash {
+  0%, 100% { border-color: transparent; }
+  50% { border-color: hsl(var(--primary) / 0.3); }
+}
+
+@keyframes ring-glow-intensify {
+  0% { filter: drop-shadow(0 0 1px currentColor); }
+  100% { filter: drop-shadow(0 0 4px currentColor); }
+}
