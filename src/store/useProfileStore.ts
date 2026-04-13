@@ -38,6 +38,7 @@ export interface UserPreferences {
   walkingSpeed: WalkingSpeed;
   defaultCalendar: string;
   appTheme: AppTheme;
+  homeAddress?: string;
 }
 
 interface ProfileState {

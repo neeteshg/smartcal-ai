@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Import, GraduationCap, Footprints, Bike, Car } from 'lucide-react';
+import { Sparkles, Import, GraduationCap, Footprints, Bike, Car, ArrowRight, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProfileStore } from '@/store/useProfileStore';
@@ -201,8 +201,9 @@ const transportOptions: { label: TransportMode; icon: React.ReactNode; desc: str
 ];
 
 const universities = [
-  'State University', 'MIT', 'Stanford', 'UC Berkeley', 'Harvard',
-  'UCLA', 'Yale', 'Columbia', 'Princeton', 'Duke',
+  'University of Southern California (USC)', 'UCLA', 'Stanford', 'UC Berkeley',
+  'MIT', 'Harvard', 'Caltech', 'Yale', 'Columbia', 'Princeton',
+  'Duke', 'NYU', 'Georgia Tech', 'University of Michigan', 'Carnegie Mellon',
 ];
 
 const NeonPill: React.FC<{
@@ -228,6 +229,7 @@ const PersonalizationScreen: React.FC<{ onComplete: () => void }> = ({ onComplet
   const [selectedPeaks, setSelectedPeaks] = useState<PeakHour[]>(['Morning']);
   const [transport, setTransport] = useState<TransportMode>('Walk');
   const [uni, setUni] = useState('');
+  const [homeAddress, setHomeAddress] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const updateProfile = useProfileStore((s) => s.updateProfile);
   const updatePreferences = useProfileStore((s) => s.updatePreferences);
@@ -249,6 +251,9 @@ const PersonalizationScreen: React.FC<{ onComplete: () => void }> = ({ onComplet
       walkingSpeed: transport === 'Walk' ? 'Normal' : transport === 'Bike' ? 'Fast' : 'Fast',
     });
     if (uni) updateProfile({ university: uni });
+    if (homeAddress) {
+      updatePreferences({ homeAddress });
+    }
 
     // Mark onboarding complete
     localStorage.setItem('smartcal-onboarded', 'true');
@@ -375,6 +380,28 @@ const PersonalizationScreen: React.FC<{ onComplete: () => void }> = ({ onComplet
               </motion.div>
             )}
           </AnimatePresence>
+        </motion.div>
+
+        {/* Home / Living Location */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          className="ios-card p-4"
+        >
+          <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+            Where do you live?
+          </label>
+          <p className="text-[10px] text-muted-foreground/60 mb-2.5">Used to estimate your commute to campus</p>
+          <div className="relative">
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="e.g. USC Village, off-campus apartment..."
+              value={homeAddress}
+              onChange={(e) => setHomeAddress(e.target.value)}
+              className="h-11 rounded-xl pl-9"
+            />
+          </div>
         </motion.div>
       </div>
 

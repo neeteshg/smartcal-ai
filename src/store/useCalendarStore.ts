@@ -134,11 +134,12 @@ export const useCalendarStore = create<CalendarState>((set) => ({
         .map(mapGoogleToCalEvent)
         .filter((e): e is CalEvent => e !== null);
       console.log('Mapped Google Calendar events:', mapped);
-      // Merge Google events with any locally-added events (NL input, study planner, etc.)
+      // When we have Google events, remove all demo events and keep only user-created local events
       const currentEvents = useCalendarStore.getState().events;
-      const localOnlyEvents = currentEvents.filter(e => !e.id.startsWith('google-'));
-      const mergedEvents = [...mapped, ...localOnlyEvents];
-      set({ events: mergedEvents.length > 0 ? mergedEvents : defaultEvents });
+      const userCreatedEvents = currentEvents.filter(e =>
+        !e.id.startsWith('google-') && !e.id.startsWith('demo-')
+      );
+      set({ events: [...mapped, ...userCreatedEvents] });
     } catch (err) {
       console.error('Failed to load Google Calendar events:', err);
       // On error, ensure we at least show default events

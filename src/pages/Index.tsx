@@ -8,6 +8,7 @@ import DayView from '@/components/DayView';
 import TaskPanel from '@/components/TaskPanel';
 import BottomNav from '@/components/BottomNav';
 import DesktopLayout from '@/components/DesktopLayout';
+import ProfileScreen from '@/components/ProfileScreen';
 
 const tabVariants = {
   initial: (direction: number) => ({
@@ -29,7 +30,7 @@ const tabVariants = {
   }),
 };
 
-const tabOrder = ['day', 'tasks'];
+const tabOrder = ['day', 'tasks', 'profile'];
 
 const Index = () => {
   const { onboarded, setOnboarded, setAiRevealed, activeTab, viewMode, loadGoogleEvents } = useCalendarStore();
@@ -110,6 +111,8 @@ const Index = () => {
     switch (activeTab) {
       case 'tasks':
         return <TaskPanel />;
+      case 'profile':
+        return <ProfileScreen />;
       default:
         return <DayView />;
     }

@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CalendarDays, CheckSquare } from 'lucide-react';
+import { CalendarDays, CheckSquare, User } from 'lucide-react';
 import { useCalendarStore } from '@/store/useCalendarStore';
 
 const tabs = [
   { id: 'day', label: 'Day', icon: CalendarDays },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'profile', label: 'Profile', icon: User },
 ];
 
 const BottomNav: React.FC = () => {

@@ -91,7 +91,27 @@ const DayView: React.FC = () => {
   }, []);
 
   // Filter out AI events if not yet revealed
-  const visibleEvents = aiRevealed ? events : events.filter((e) => !e.aiGenerated);
+  // Filter events to only show those matching the currently selected day
+  const selectedDate = new Date();
+  selectedDate.setDate(selectedDate.getDate() + dateOffset);
+  const selectedDayOfWeek = (selectedDate.getDay() + 6) % 7; // Monday=0
+  const selectedDateStr = selectedDate.toISOString().slice(0, 10); // YYYY-MM-DD
+
+  const dayFilteredEvents = events.filter((event) => {
+    // Google Calendar events have startISO — filter by exact date
+    if (event.startISO) {
+      const eventDate = event.startISO.slice(0, 10);
+      return eventDate === selectedDateStr;
+    }
+    // Demo/local events use dayOfWeek — only show on matching day or if no dayOfWeek is set (show on day 0 / today)
+    if (event.dayOfWeek !== undefined) {
+      return event.dayOfWeek === selectedDayOfWeek;
+    }
+    // Events without any date info — show on today only
+    return dateOffset === 0;
+  });
+
+  const visibleEvents = aiRevealed ? dayFilteredEvents : dayFilteredEvents.filter((e) => !e.aiGenerated);
   const unreviewed = visibleEvents.filter((e) => e.aiGenerated && !e.aiAccepted).length;
 
   // Show one-time tooltip after AI reveal
