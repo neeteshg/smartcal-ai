@@ -528,8 +528,6 @@ const DayView: React.FC = () => {
         </div>
       </motion.div>
 
-      </motion.div>
-
       {/* Modals & Overlays */}
       <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
       <NotificationCenter open={showNotifications} onClose={() => setShowNotifications(false)} />
