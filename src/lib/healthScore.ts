@@ -50,7 +50,7 @@ export function calculateHealthScore(events: CalEvent[]): HealthScoreResult {
     if (gap > 0) gaps.push(gap);
   }
 
-  // Breaks (0–2.5): ideal is 15+ min gap every 90 min
+  // Breaks (0–2.5): ideal is 15+ min gap every 90-120 min
   // Find longest back-to-back stretch (no gap >= 15 min)
   let maxBackToBack = 0;
   let currentStretchStart = toMin(sorted[0].startHour, sorted[0].startMin);
@@ -58,57 +58,75 @@ export function calculateHealthScore(events: CalEvent[]): HealthScoreResult {
     const prevEnd = toMin(sorted[i - 1].endHour, sorted[i - 1].endMin);
     const currStart = toMin(sorted[i].startHour, sorted[i].startMin);
     const gap = currStart - prevEnd;
-    if (gap >= 15) {
+    
+    // Explicit break events count as a break even if they don't leave a calendar gap
+    const isBreakEvent = sorted[i - 1].type === 'break' || sorted[i - 1].type === 'meal';
+    
+    if (gap >= 15 || isBreakEvent) {
       const stretchLen = prevEnd - currentStretchStart;
       maxBackToBack = Math.max(maxBackToBack, stretchLen);
-      currentStretchStart = currStart;
+      currentStretchStart = currStart; // reset stretch
     }
   }
   const lastEnd = toMin(sorted[sorted.length - 1].endHour, sorted[sorted.length - 1].endMin);
   maxBackToBack = Math.max(maxBackToBack, lastEnd - currentStretchStart);
 
-  const goodBreaks = gaps.filter(g => g >= 15).length;
+  const goodBreaks = gaps.filter(g => g >= 15).length + sorted.filter(e => e.type === 'break').length;
   let breaks: number;
   if (maxBackToBack >= 240) {
-    breaks = 0;
-  } else if (goodBreaks >= 3) {
-    breaks = 2.5;
+    breaks = 0; // Working 4+ hours straight is highly penalised
+  } else if (goodBreaks >= 3 || maxBackToBack <= 120) {
+    breaks = 2.5; // Frequent breaks or no stretch longer than 2h
   } else if (goodBreaks >= 2) {
     breaks = 2.0;
-  } else if (goodBreaks >= 1) {
+  } else if (goodBreaks >= 1 || maxBackToBack <= 180) {
     breaks = 1.25;
   } else {
     breaks = 0.5;
   }
 
-  // Focus Time (0–2.5): based on longest uninterrupted free block
-  // Compute free blocks between first event start and last event end
+  // Focus Time (0–2.5): based on dedicated work blocks (Study, Class, Meeting)
+  // We want to reward structured blocks of deep work (>= 45 mins), instead of rewarding empty gaps.
+  let focusMins = 0;
+  for (const e of sorted) {
+    if (['study', 'class', 'meeting'].includes(e.type) || /study|class|work|focus|meeting/.test(e.title.toLowerCase())) {
+      const dur = toMin(e.endHour, e.endMin) - toMin(e.startHour, e.startMin);
+      if (dur >= 30) {
+        focusMins += dur;
+      }
+    }
+  }
+
+  let focusTime: number;
+  if (focusMins >= 180) {
+    focusTime = 2.5; // 3+ hours of dedicated focus is ideal for a day
+  } else if (focusMins >= 120) {
+    focusTime = 2.0; 
+  } else if (focusMins >= 60) {
+    focusTime = 1.25;
+  } else if (focusMins > 0) {
+    focusTime = 0.5;
+  } else {
+    focusTime = 0;
+  }
+
+  // Recovery (0–2.5): Personal time (Meals, Fitness, deliberately scheduled Breaks) OR long >60 min unstructured gaps.
   const allGaps = [...gaps];
-  // Also consider time before first event and after last event within a reasonable day (8am-10pm)
-  const dayStart = Math.min(toMin(sorted[0].startHour, sorted[0].startMin), 480);
-  const dayEnd = Math.max(lastEnd, 1320);
+  const dayStart = Math.min(toMin(sorted[0].startHour, sorted[0].startMin), 480); // baseline 8am
+  const dayEnd = Math.max(lastEnd, 1320); // baseline 10pm
   const beforeFirst = toMin(sorted[0].startHour, sorted[0].startMin) - dayStart;
   if (beforeFirst > 0) allGaps.push(beforeFirst);
   const afterLast = dayEnd - lastEnd;
   if (afterLast > 0) allGaps.push(afterLast);
 
-  const longestGap = allGaps.length > 0 ? Math.max(...allGaps) : 0;
-  let focusTime: number;
-  if (longestGap >= 60) {
-    focusTime = 2.5;
-  } else if (longestGap >= 45) {
-    focusTime = 1.25;
-  } else {
-    focusTime = 0;
-  }
-
-  // Recovery (0–2.5): personal time (meals or gaps > 60 min)
-  const hasMeal = sorted.some(e => e.type === 'meal' || /lunch|dinner|breakfast|meal/.test(e.title.toLowerCase()));
+  const hasMeal = categories.has('meal');
+  const hasFitness = categories.has('fitness');
   const hasLongGap = allGaps.some(g => g >= 60);
+  
   let recovery: number;
-  if (hasMeal && hasLongGap) {
+  if (hasMeal && (hasLongGap || hasFitness)) {
     recovery = 2.5;
-  } else if (hasMeal || hasLongGap) {
+  } else if (hasMeal || hasLongGap || hasFitness) {
     recovery = 1.5;
   } else {
     recovery = 0;

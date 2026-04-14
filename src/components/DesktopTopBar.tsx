@@ -42,7 +42,7 @@ const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen, onToggle
       </div>
 
       {/* Center: View toggle */}
-      <div className="flex items-center gap-2 md:gap-4 absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0">
+      <div className="flex items-center justify-center flex-1 mx-2">
         <ViewToggle />
       </div>
 
