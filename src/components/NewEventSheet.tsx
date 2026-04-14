@@ -88,6 +88,9 @@ const NewEventSheet: React.FC<Props> = ({ open, onClose }) => {
         const payload = calEventToGoogleEvent(event);
         await writeEventToGoogle(token, payload);
         console.log('Event synced to Google Calendar:', event.title);
+        // Replace optimistic local event with the authenticated Google event
+        removeEvent(event.id);
+        await loadGoogleEvents();
       }
     } catch (err) {
       console.warn('Failed to sync event to Google Calendar:', err);

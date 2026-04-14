@@ -279,6 +279,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({ hideButton, ren
       if (token) {
         const payload = calEventToGoogleEvent(event);
         await writeEventToGoogle(token, payload);
+        removeEvent(event.id); // Wipe local optimistic event before pulling reality
         await loadGoogleEvents();
       }
     } catch (err) {
