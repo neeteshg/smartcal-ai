@@ -92,46 +92,45 @@ const DesktopLayout: React.FC = () => {
       </div>
 
       {/* Desktop FAB — voice + new event */}
-      <div className="fixed bottom-8 right-8 z-40 flex items-center gap-3">
+      <div className="fixed bottom-8 right-8 z-40 flex items-center gap-4">
         <motion.button
           whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.05 }}
           onClick={() => setShowNewEvent(true)}
-          className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg"
+          className="w-12 h-12 rounded-full flex items-center justify-center shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition-all"
           style={{
             backgroundColor: 'hsl(var(--card))',
             border: '1px solid hsl(var(--border))',
           }}
           title="New event"
         >
-          <Plus className="w-5 h-5" style={{ color: 'hsl(var(--muted-foreground))' }} />
+          <Plus className="w-6 h-6" style={{ color: 'hsl(var(--primary))' }} />
         </motion.button>
-        <VoiceCommandButton renderTrigger={({ onClick, state: voiceState, micColor }) => (
+        <VoiceCommandButton renderTrigger={({ onClick, state: voiceState }) => (
           <motion.button
             whileTap={{ scale: 0.9 }}
+            whileHover={{ scale: 1.05 }}
             onClick={onClick}
-            className="w-14 h-14 rounded-full flex items-center justify-center relative"
+            className="w-16 h-16 rounded-full flex items-center justify-center relative transition-all"
             style={{
-              background: voiceState === 'listening'
-                ? 'linear-gradient(135deg, hsl(191 100% 50%), hsl(210 100% 60%))'
-                : 'linear-gradient(135deg, hsl(191 100% 50% / 0.15), hsl(210 100% 60% / 0.15))',
-              border: voiceState === 'listening' ? 'none' : '2px solid hsl(191 100% 50% / 0.4)',
+              background: 'linear-gradient(135deg, hsl(191 100% 50%), hsl(210 100% 60%))',
               boxShadow: voiceState === 'listening'
-                ? '0 0 20px rgba(0, 212, 255, 0.5), 0 0 40px rgba(0, 212, 255, 0.2)'
-                : '0 4px 16px rgba(0, 212, 255, 0.15)',
+                ? '0 0 20px rgba(0, 212, 255, 0.6), 0 0 40px rgba(0, 212, 255, 0.3)'
+                : '0 8px 24px rgba(0, 212, 255, 0.4)',
             }}
             title="Voice input — speak to schedule"
           >
             {voiceState === 'processing' ? (
-              <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
+              <Loader2 className="w-7 h-7 animate-spin text-white" />
             ) : (
-              <Mic className="w-6 h-6" style={{ color: voiceState === 'listening' ? '#fff' : micColor }} />
+              <Mic className="w-7 h-7 text-white shadow-sm" />
             )}
             {voiceState === 'idle' && (
               <motion.div
-                animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
+                animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0, 0.3] }}
                 transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute inset-0 rounded-full"
-                style={{ border: '1.5px solid hsl(191 100% 50% / 0.3)' }}
+                style={{ border: '2px solid white' }}
               />
             )}
           </motion.button>

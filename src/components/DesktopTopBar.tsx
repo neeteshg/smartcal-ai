@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, User, LogOut, PanelLeft, PanelLeftClose, PanelRight, PanelRightClose, Sparkles } from 'lucide-react';
+import { Search, User, LogOut, PanelRight, PanelRightClose, Sparkles, CheckSquare } from 'lucide-react';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import ViewToggle from './ViewToggle';
@@ -23,21 +23,22 @@ const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen, onToggle
       style={{ backgroundColor: 'hsl(var(--card))' }}
     >
       {/* Left: Logo + Sidebar toggle */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-6">
+        <h1 className="text-xl font-black tracking-tight text-primary">SmartCal</h1>
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
-            className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 ${
+              sidebarOpen 
+                ? 'bg-primary/10 text-primary hover:bg-primary/20' 
+                : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 shadow-sm'
+            }`}
             title={sidebarOpen ? 'Hide tasks' : 'Show tasks'}
           >
-            {sidebarOpen ? (
-              <PanelLeftClose className="w-4 h-4" />
-            ) : (
-              <PanelLeft className="w-4 h-4" />
-            )}
+            <CheckSquare className="w-4 h-4" />
+            <span className="hidden lg:inline">{sidebarOpen ? 'Hide Tasks' : 'To-Do List'}</span>
           </button>
         )}
-        <h1 className="text-lg font-bold tracking-tight">SmartCal</h1>
       </div>
 
       {/* Center: View toggle */}
@@ -46,27 +47,21 @@ const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen, onToggle
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         {onToggleAISidebar && (
           <button
             onClick={onToggleAISidebar}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
-              aiSidebarOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all duration-300 ${
+              aiSidebarOpen 
+                ? 'bg-[hsl(191,100%,50%,0.15)] text-[hsl(191,100%,45%)] ring-1 ring-[hsl(191,100%,50%,0.3)] hover:bg-[hsl(191,100%,50%,0.2)]' 
+                : 'bg-gradient-to-r from-[hsl(191,100%,50%)] to-[hsl(210,100%,60%)] text-white shadow-[0_4px_14px_rgba(0,212,255,0.3)] hover:shadow-[0_6px_20px_rgba(0,212,255,0.4)] hover:-translate-y-0.5'
             }`}
             title={aiSidebarOpen ? 'Hide AI suggestions' : 'Show AI suggestions'}
           >
             <Sparkles className="w-4 h-4" />
-            <span className="text-[11px] font-semibold hidden lg:inline">AI</span>
+            <span className="hidden lg:inline">{aiSidebarOpen ? 'Close AI' : 'Smart Suggestions'}</span>
           </button>
         )}
-        <div
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-muted-foreground"
-          style={{ backgroundColor: 'hsl(var(--muted))' }}
-        >
-          <Search className="w-4 h-4" />
-          <span className="text-xs hidden lg:inline">Search...</span>
-          <kbd className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded border border-border/50 text-muted-foreground/60 ml-2">⌘K</kbd>
-        </div>
 
         {/* Profile */}
         <button
