@@ -36,7 +36,15 @@ const DesktopLayout: React.FC = () => {
       />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Center - Calendar */}
+        {/* Left Sidebar — Task Panel */}
+        <aside
+          className="w-[320px] shrink-0 border-r border-border/40 overflow-hidden"
+          style={{ backgroundColor: 'hsl(var(--card))' }}
+        >
+          <TaskPanel sidebar />
+        </aside>
+
+        {/* Center — Calendar */}
         <main className="flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div
@@ -100,8 +108,7 @@ const DesktopLayout: React.FC = () => {
         )} />
       </div>
 
-      {/* Task Panel + AI Suggestions on desktop */}
-      <TaskPanel />
+      {/* AI Suggestions */}
       {aiRevealed && <AISuggestionsSheet />}
 
       {/* Modals */}

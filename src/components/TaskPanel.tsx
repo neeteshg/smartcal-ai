@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, PanInfo, motion } from 'framer-motion';
-import { CheckCircle2, Circle, Plus, ChevronUp, ChevronDown, BookOpen, Calendar, Sparkles, Clock, Zap } from 'lucide-react';
-import { useTaskStore, Task, Priority } from '@/store/useTaskStore';
+import { CheckCircle2, Circle, Plus, ChevronUp, ChevronDown, BookOpen, Calendar, Sparkles, Clock, Zap, Trash2, Tag, Flag } from 'lucide-react';
+import { useTaskStore, Task, Priority, TaskCategory } from '@/store/useTaskStore';
 import { useStudyStore } from '@/store/useStudyStore';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { findNextFreeSlot, formatSlotTime } from '@/lib/scheduling';
@@ -13,19 +13,37 @@ const priorityColor: Record<Priority, string> = {
   Low: 'hsl(var(--accent))',
 };
 
-const DEMO_TODAY = 'Mon';
+const categoryColors: Record<TaskCategory, string> = {
+  Academics: 'hsl(var(--primary))',
+  Career: 'hsl(var(--cal-purple))',
+  Personal: 'hsl(var(--cal-orange))',
+  Health: 'hsl(var(--cal-green))',
+  Social: 'hsl(var(--cal-yellow))',
+  Other: 'hsl(var(--muted-foreground))',
+};
+
+const PRIORITIES: Priority[] = ['High', 'Medium', 'Low'];
+const CATEGORIES: TaskCategory[] = ['Academics', 'Career', 'Personal', 'Health', 'Social', 'Other'];
 const PREVIEW_TASK_COUNT = 4;
 
 interface TaskPanelProps {
   onHighlightEvent?: (eventId: string) => void;
+  /** Render as a full-height sidebar instead of a bottom drawer */
+  sidebar?: boolean;
 }
 
-const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
-  const { tasks, addTask, toggleTask, clearCompleted, scheduleTask, unscheduleTask } = useTaskStore();
+const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false }) => {
+  const { tasks, addTask, toggleTask, removeTask, clearCompleted, scheduleTask, unscheduleTask } = useTaskStore();
   const { assignments } = useStudyStore();
   const { events, addEvent } = useCalendarStore();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(sidebar); // sidebar is always expanded
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newPriority, setNewPriority] = useState<Priority>('Medium');
+  const [newCategory, setNewCategory] = useState<TaskCategory>('Academics');
+  const [newDueDate, setNewDueDate] = useState('');
+  const [newEstimate, setNewEstimate] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [filterCategory, setFilterCategory] = useState<TaskCategory | 'All'>('All');
   const [addedNotification, setAddedNotification] = useState<string | null>(null);
   const [removedNotification, setRemovedNotification] = useState<string | null>(null);
 
@@ -45,6 +63,10 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
   const done = tasks.filter((t) => t.completed);
   const unscheduledTasks = remaining.filter((t) => !t.scheduled);
   const schedulableTasks = unscheduledTasks.filter((t) => t.estimatedMinutes);
+
+  // Apply category filter
+  const filteredRemaining = filterCategory === 'All' ? remaining : remaining.filter((t) => t.category === filterCategory);
+  const filteredDone = filterCategory === 'All' ? done : done.filter((t) => t.category === filterCategory);
 
   const doScheduleTask = (task: Task, slot: { startHour: number; startMin: number; endHour: number; endMin: number }) => {
     const eventId = `task-${task.id}-${Date.now()}`;
@@ -81,24 +103,33 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
   const handleAdd = () => {
     if (!newTaskTitle.trim()) return;
     const taskId = `t-${Date.now()}`;
+    const est = newEstimate ? parseInt(newEstimate) : undefined;
     const newTask: Task = {
       id: taskId,
       title: newTaskTitle.trim(),
-      priority: 'Medium',
+      priority: newPriority,
+      category: newCategory,
+      dueDate: newDueDate || undefined,
+      estimatedMinutes: est,
       completed: false,
       scheduled: false,
     };
     addTask(newTask);
 
-    // Auto-schedule always
-    const slot = findNextFreeSlot(events, 60);
-    if (slot) {
-      doScheduleTask({ ...newTask }, slot);
-      setAddedNotification(`Added to calendar: ${newTask.title} at ${formatSlotTime(slot)}`);
-      setTimeout(() => setAddedNotification(null), 3000);
+    // Auto-schedule if time estimate is provided
+    if (est) {
+      const slot = findNextFreeSlot(events, est);
+      if (slot) {
+        doScheduleTask({ ...newTask }, slot);
+        setAddedNotification(`Added to calendar: ${newTask.title} at ${formatSlotTime(slot)}`);
+        setTimeout(() => setAddedNotification(null), 3000);
+      }
     }
 
     setNewTaskTitle('');
+    setNewDueDate('');
+    setNewEstimate('');
+    setShowAddForm(false);
   };
 
   const handleTaskTap = (task: Task) => {
@@ -120,27 +151,25 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
   }, [events, tasks, unscheduleTask]);
 
   const handleDrag = (_: any, info: PanInfo) => {
+    if (sidebar) return;
     if (info.offset.y < -40) setExpanded(true);
     if (info.offset.y > 40) setExpanded(false);
   };
 
-  const visibleTasks = expanded ? [...remaining, ...done] : remaining.slice(0, PREVIEW_TASK_COUNT);
-  const hiddenCount = remaining.length + done.length - visibleTasks.length;
+  const isExpanded = sidebar || expanded;
+  const visibleTasks = isExpanded ? [...filteredRemaining, ...filteredDone] : filteredRemaining.slice(0, PREVIEW_TASK_COUNT);
+  const hiddenCount = filteredRemaining.length + filteredDone.length - visibleTasks.length;
 
   const renderTask = (task: Task) => {
-    const isOverdue = !task.completed && task.dueDate && !task.dueDate.toLowerCase().includes('today') && !task.dueDate.toLowerCase().includes(DEMO_TODAY.toLowerCase());
     return (
       <div
         key={task.id}
-        className="flex items-center gap-2.5 py-2 group"
-        style={isOverdue ? { opacity: 0.5 } : undefined}
+        className="flex items-center gap-2.5 py-2.5 px-2 group rounded-lg hover:bg-muted/30 transition-colors"
         onClick={() => handleTaskTap(task)}
       >
         <button onClick={(e) => { e.stopPropagation(); toggleTask(task.id); }} className="shrink-0">
           {task.completed ? (
             <CheckCircle2 className="w-[18px] h-[18px]" style={{ color: 'hsl(var(--cal-green))' }} />
-          ) : isOverdue ? (
-            <Clock className="w-[18px] h-[18px]" style={{ color: 'hsl(var(--muted-foreground))' }} />
           ) : (
             <Circle className="w-[18px] h-[18px] text-muted-foreground/40 group-hover:text-primary transition-colors" />
           )}
@@ -149,13 +178,11 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
           <div className="flex items-center gap-1.5">
             <p
               className={`text-sm font-medium truncate ${
-                task.completed ? 'text-muted-foreground' : isOverdue ? 'text-muted-foreground' : 'text-foreground'
+                task.completed ? 'text-muted-foreground' : 'text-foreground'
               }`}
               style={
                 task.completed
                   ? { textDecoration: 'line-through', textDecorationColor: 'hsl(var(--cal-green))' }
-                  : isOverdue
-                  ? { textDecoration: 'line-through', textDecorationColor: 'hsl(var(--muted-foreground))' }
                   : undefined
               }
             >
@@ -165,7 +192,18 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
               <Calendar className="w-3 h-3 shrink-0 text-primary" />
             )}
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            {task.category && (
+              <span
+                className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                style={{
+                  backgroundColor: `${categoryColors[task.category]}15`,
+                  color: categoryColors[task.category],
+                }}
+              >
+                {task.category}
+              </span>
+            )}
             {task.dueDate && (
               <span className="text-[10px] text-muted-foreground">Due {task.dueDate}</span>
             )}
@@ -177,21 +215,249 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
               }}
             />
             <span className="text-[10px] text-muted-foreground">{task.priority}</span>
+            {task.estimatedMinutes && (
+              <span className="text-[10px] text-muted-foreground">{task.estimatedMinutes}m</span>
+            )}
             {task.scheduled && !task.completed && (
               <span className="text-[10px] font-medium" style={{ color: 'hsl(var(--cal-green))' }}>Scheduled ✓</span>
-            )}
-            {isOverdue && !task.completed && (
-              <span className="text-[10px] font-medium" style={{ color: 'hsl(var(--muted-foreground))' }}>Past due</span>
             )}
             {removedNotification === task.id && (
               <span className="text-[10px] text-muted-foreground">Removed from calendar</span>
             )}
           </div>
         </div>
+        {/* Delete button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}
+          className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10"
+          title="Delete task"
+        >
+          <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
+        </button>
       </div>
     );
   };
 
+  const addFormContent = (
+    <div className="space-y-2.5 p-3 rounded-xl" style={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}>
+      <input
+        value={newTaskTitle}
+        onChange={(e) => setNewTaskTitle(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+        placeholder="What needs to be done?"
+        className="w-full text-sm px-3 py-2 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+        autoFocus
+      />
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Priority */}
+        <div className="flex items-center gap-1">
+          <Flag className="w-3 h-3 text-muted-foreground" />
+          {PRIORITIES.map((p) => (
+            <button
+              key={p}
+              onClick={() => setNewPriority(p)}
+              className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${
+                newPriority === p ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+              }`}
+              style={newPriority === p ? { backgroundColor: `${priorityColor[p]}20`, color: priorityColor[p] } : undefined}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Category */}
+        <div className="flex items-center gap-1 flex-wrap">
+          <Tag className="w-3 h-3 text-muted-foreground shrink-0" />
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              onClick={() => setNewCategory(c)}
+              className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
+                newCategory === c ? '' : 'text-muted-foreground hover:text-foreground'
+              }`}
+              style={newCategory === c ? { backgroundColor: `${categoryColors[c]}20`, color: categoryColors[c] } : undefined}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          value={newDueDate}
+          onChange={(e) => setNewDueDate(e.target.value)}
+          placeholder="Due date (e.g. Friday)"
+          className="flex-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+        />
+        <input
+          value={newEstimate}
+          onChange={(e) => setNewEstimate(e.target.value.replace(/\D/g, ''))}
+          placeholder="Est. min"
+          className="w-20 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={handleAdd}
+          disabled={!newTaskTitle.trim()}
+          className="flex-1 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-40 transition-colors"
+          style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
+        >
+          {newEstimate ? 'Add & Schedule' : 'Add Task'}
+        </button>
+        <button
+          onClick={() => setShowAddForm(false)}
+          className="px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          style={{ border: '1px solid hsl(var(--border))' }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+
+  // ─── SIDEBAR MODE ──────────────────────────────────
+  if (sidebar) {
+    return (
+      <div className="h-full flex flex-col" style={{ backgroundColor: 'hsl(var(--card))' }}>
+        {/* Header */}
+        <div className="px-4 pt-4 pb-3 border-b border-border/40">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-bold text-foreground tracking-tight">To-Do List</h2>
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {remaining.length} remaining
+            </span>
+          </div>
+
+          {/* Category filter */}
+          <div className="flex items-center gap-1 flex-wrap">
+            <button
+              onClick={() => setFilterCategory('All')}
+              className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
+                filterCategory === 'All' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              All
+            </button>
+            {CATEGORIES.map((c) => {
+              const count = remaining.filter((t) => t.category === c).length;
+              if (count === 0 && filteredRemaining.length > 0) return null;
+              return (
+                <button
+                  key={c}
+                  onClick={() => setFilterCategory(c)}
+                  className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
+                    filterCategory === c ? '' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  style={filterCategory === c ? { backgroundColor: `${categoryColors[c]}20`, color: categoryColors[c] } : undefined}
+                >
+                  {c}{count > 0 ? ` (${count})` : ''}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Schedule All banner */}
+        {schedulableTasks.length >= 2 && (
+          <div
+            className="flex items-center justify-between px-4 py-2.5 border-b border-border/40"
+            style={{ backgroundColor: 'hsl(var(--primary) / 0.05)' }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Zap className="w-3.5 h-3.5 shrink-0 text-primary" />
+              <span className="text-[11px] font-medium text-foreground truncate">
+                Schedule {schedulableTasks.length} tasks
+              </span>
+            </div>
+            <button
+              onClick={handleScheduleAll}
+              className="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-semibold"
+              style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
+            >
+              Schedule All
+            </button>
+          </div>
+        )}
+
+        {/* Add button / form */}
+        <div className="px-4 pt-3 pb-1">
+          {showAddForm ? addFormContent : (
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors"
+              style={{ border: '1px dashed hsl(var(--border))' }}
+            >
+              <Plus className="w-4 h-4" />
+              Add a task
+            </button>
+          )}
+        </div>
+
+        {/* Task list */}
+        <div className="flex-1 overflow-y-auto px-2 pb-4">
+          {/* Study progress */}
+          {studyTasks.filter((st) => st.progress < 100).map((st) => (
+            <div
+              key={st.id}
+              className="flex items-center gap-2.5 py-2.5 px-2 rounded-xl mx-2 mt-2"
+              style={{ backgroundColor: 'hsl(var(--background))' }}
+            >
+              <div
+                className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'hsl(var(--cal-orange) / 0.15)' }}
+              >
+                <BookOpen className="w-3.5 h-3.5" style={{ color: 'hsl(var(--cal-orange))' }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-foreground truncate">{st.title}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-muted">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${st.progress}%`,
+                        backgroundColor: 'hsl(var(--cal-orange))',
+                      }}
+                    />
+                  </div>
+                  <span className="text-[9px] text-muted-foreground shrink-0">
+                    {st.sessionsCompleted}/{st.totalSessions}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* Empty state */}
+          {tasks.length === 0 && (
+            <div className="text-center py-12 px-4">
+              <div className="text-3xl mb-3">📝</div>
+              <p className="text-sm font-medium text-foreground mb-1">No tasks yet</p>
+              <p className="text-xs text-muted-foreground">Add a task above to get started. SmartCal will find the best time to schedule it.</p>
+            </div>
+          )}
+
+          {/* Tasks */}
+          {visibleTasks.map(renderTask)}
+
+          {/* Clear completed */}
+          {filteredDone.length > 0 && (
+            <button
+              onClick={clearCompleted}
+              className="text-[11px] font-medium py-2 px-2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Clear {filteredDone.length} completed
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── DRAWER MODE (mobile) ──────────────────────────
   return (
     <>
       {/* Added notification */}
@@ -244,7 +510,6 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
             )}
           </motion.button>
 
-          {/* Always-visible preview tasks */}
           <div className={`px-4 pb-2 space-y-0.5 ${expanded ? 'flex-1 overflow-y-auto pb-3' : ''}`}>
             {/* AI auto-suggest banner */}
             {schedulableTasks.length >= 3 && (
@@ -270,56 +535,27 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent }) => {
 
             {/* Add task form (visible when expanded) */}
             {expanded && (
-              <div className="flex items-center gap-2 mb-2">
-                <input
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-                  placeholder="Add a task..."
-                  className="flex-1 text-xs px-3 py-2 rounded-lg bg-background text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
-                />
+              showAddForm ? (
+                <div className="mb-3">{addFormContent}</div>
+              ) : (
                 <button
-                  onClick={handleAdd}
-                  disabled={!newTaskTitle.trim()}
-                  className="shrink-0 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-40"
-                  style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
+                  onClick={() => setShowAddForm(true)}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl mb-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  style={{ border: '1px dashed hsl(var(--border))' }}
                 >
-                  Add & Schedule
+                  <Plus className="w-4 h-4" />
+                  Add a task
                 </button>
-              </div>
+              )
             )}
 
-            {/* Study progress (when expanded) */}
-            {expanded && studyTasks.filter((st) => st.progress < 100).map((st) => (
-              <div
-                key={st.id}
-                className="flex items-center gap-2.5 py-2.5 px-2 rounded-xl bg-background"
-              >
-                <div
-                  className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'hsl(var(--cal-orange) / 0.15)' }}
-                >
-                  <BookOpen className="w-3.5 h-3.5" style={{ color: 'hsl(var(--cal-orange))' }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">{st.title}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-muted">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${st.progress}%`,
-                          backgroundColor: 'hsl(var(--cal-orange))',
-                        }}
-                      />
-                    </div>
-                    <span className="text-[9px] text-muted-foreground shrink-0">
-                      {st.sessionsCompleted}/{st.totalSessions}
-                    </span>
-                  </div>
-                </div>
+            {/* Empty state */}
+            {tasks.length === 0 && expanded && (
+              <div className="text-center py-8">
+                <div className="text-2xl mb-2">📝</div>
+                <p className="text-xs text-muted-foreground">Add your first task to get started</p>
               </div>
-            ))}
+            )}
 
             {/* Task list */}
             {visibleTasks.map(renderTask)}
