@@ -45,8 +45,8 @@ const demoAssignments: StudyAssignment[] = [
 ];
 
 export const useStudyStore = create<StudyState>((set) => ({
-  assignments: demoAssignments,
-  studyStreak: 7,
+  assignments: [],
+  studyStreak: 0,
   addAssignment: (a) => set((s) => ({ assignments: [...s.assignments, a] })),
   removeAssignment: (id) => set((s) => ({ assignments: s.assignments.filter((a) => a.id !== id) })),
   toggleSessionComplete: (assignmentId, sessionId) =>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, User, LogOut } from 'lucide-react';
+import { Search, User, LogOut, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import ViewToggle from './ViewToggle';
@@ -7,9 +7,11 @@ import ViewToggle from './ViewToggle';
 interface Props {
   onOpenNotifications: () => void;
   onOpenAI: () => void;
+  onToggleSidebar?: () => void;
+  sidebarOpen?: boolean;
 }
 
-const DesktopTopBar: React.FC<Props> = () => {
+const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen }) => {
   const profile = useProfileStore((s) => s.profile);
   const { activeTab, setActiveTab } = useCalendarStore();
 
@@ -18,8 +20,21 @@ const DesktopTopBar: React.FC<Props> = () => {
       className="h-14 flex items-center justify-between px-6 border-b border-border/40 shrink-0"
       style={{ backgroundColor: 'hsl(var(--card))' }}
     >
-      {/* Left: Logo */}
+      {/* Left: Logo + Sidebar toggle */}
       <div className="flex items-center gap-3">
+        {onToggleSidebar && (
+          <button
+            onClick={onToggleSidebar}
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            title={sidebarOpen ? 'Hide tasks' : 'Show tasks'}
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose className="w-4 h-4" />
+            ) : (
+              <PanelLeft className="w-4 h-4" />
+            )}
+          </button>
+        )}
         <h1 className="text-lg font-bold tracking-tight">SmartCal</h1>
       </div>
 

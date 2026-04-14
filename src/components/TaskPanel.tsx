@@ -331,33 +331,40 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
             </span>
           </div>
 
-          {/* Category filter */}
-          <div className="flex items-center gap-1 flex-wrap">
-            <button
-              onClick={() => setFilterCategory('All')}
-              className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
-                filterCategory === 'All' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              All
-            </button>
-            {CATEGORIES.map((c) => {
-              const count = remaining.filter((t) => t.category === c).length;
-              if (count === 0 && filteredRemaining.length > 0) return null;
-              return (
+          {/* Category filter — only show when tasks exist and only categories with tasks */}
+          {tasks.length > 0 && (() => {
+            const usedCategories = CATEGORIES.filter((c) =>
+              tasks.some((t) => t.category === c)
+            );
+            if (usedCategories.length <= 1) return null;
+            return (
+              <div className="flex items-center gap-1 flex-wrap">
                 <button
-                  key={c}
-                  onClick={() => setFilterCategory(c)}
+                  onClick={() => setFilterCategory('All')}
                   className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
-                    filterCategory === c ? '' : 'text-muted-foreground hover:text-foreground'
+                    filterCategory === 'All' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
-                  style={filterCategory === c ? { backgroundColor: `${categoryColors[c]}20`, color: categoryColors[c] } : undefined}
                 >
-                  {c}{count > 0 ? ` (${count})` : ''}
+                  All
                 </button>
-              );
-            })}
-          </div>
+                {usedCategories.map((c) => {
+                  const count = remaining.filter((t) => t.category === c).length;
+                  return (
+                    <button
+                      key={c}
+                      onClick={() => setFilterCategory(c)}
+                      className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${
+                        filterCategory === c ? '' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      style={filterCategory === c ? { backgroundColor: `${categoryColors[c]}20`, color: categoryColors[c] } : undefined}
+                    >
+                      {c} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Schedule All banner */}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -10,10 +10,11 @@ import ProfileScreen from './ProfileScreen';
 import NewEventSheet from './NewEventSheet';
 import AISuggestionsSheet from './AISuggestionsSheet';
 import VoiceCommandButton from './VoiceCommandButton';
-import { Mic, Plus, Loader2 } from 'lucide-react';
+import { Mic, Plus, Loader2, PanelLeftClose, PanelLeft } from 'lucide-react';
 
 const DesktopLayout: React.FC = () => {
   const { activeTab, showNewEvent, setShowNewEvent, aiRevealed } = useCalendarStore();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useKeyboardShortcuts();
 
@@ -33,16 +34,26 @@ const DesktopLayout: React.FC = () => {
       <DesktopTopBar
         onOpenNotifications={() => {}}
         onOpenAI={() => {}}
+        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+        sidebarOpen={sidebarOpen}
       />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar — Task Panel */}
-        <aside
-          className="w-[320px] shrink-0 border-r border-border/40 overflow-hidden"
-          style={{ backgroundColor: 'hsl(var(--card))' }}
-        >
-          <TaskPanel sidebar />
-        </aside>
+        {/* Left Sidebar — Task Panel (collapsible) */}
+        <AnimatePresence initial={false}>
+          {sidebarOpen && (
+            <motion.aside
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 320, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 300 }}
+              className="shrink-0 border-r border-border/40 overflow-hidden"
+              style={{ backgroundColor: 'hsl(var(--card))' }}
+            >
+              <TaskPanel sidebar />
+            </motion.aside>
+          )}
+        </AnimatePresence>
 
         {/* Center — Calendar */}
         <main className="flex-1 overflow-hidden">
