@@ -298,6 +298,7 @@ const DayView: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
+          <div className="flex items-center gap-1">
             {dateOffset !== 0 && (
               <motion.button
                 initial={{ opacity: 0, scale: 0.8 }}
