@@ -1,73 +1,91 @@
-# Welcome to your Lovable project
+# SmartCal.ai 📅🧠
 
-## Project info
+**An AI-powered calendar companion for students that goes far beyond scheduling.**
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+SmartCal.ai sits on top of your existing Google Calendar and transforms it from a passive notebook into a proactive, intelligent time-management co-pilot — complete with voice input, conflict resolution, burnout prevention, and smart meal/study planning.
 
-## How can I edit this code?
+---
 
-There are several ways of editing your application.
+## ✨ Key Features
 
-**Use Lovable**
+| Feature | What It Does |
+| :--- | :--- |
+| 🎙️ **Voice Event Creation** | Say *"Study Bio tomorrow at 5 PM"* — the NLP engine parses title, date, time, and event type automatically |
+| ⚔️ **AI Conflict Resolution** | Detects scheduling overlaps in real-time and offers one-tap fixes: reschedule, shorten, or force-add |
+| 🔋 **Calendar Health Score** | A live `/10` score that tracks focus blocks, break frequency, and recovery time to prevent burnout |
+| 🍔 **Smart Meal Planner** | Analyzes schedule gaps, matches dietary preferences, and suggests campus dining locations with walk times |
+| 📚 **Study Planner** | Turns empty time into structured review sessions with spaced-repetition and Pomodoro scheduling |
+| 🔄 **Two-Way Google Sync** | Full bidirectional sync — events created here appear in Google Calendar, and vice versa |
+| 📱 **Unified Responsive UI** | One codebase, one layout — desktop panels become mobile slide-overs seamlessly |
+| ✅ **Task Manager** | Integrated task board with priority levels, due dates, and calendar event linking |
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+---
 
-Changes made via Lovable will be committed automatically to this repo.
+## 🏗️ Tech Stack
 
-**Use your preferred IDE**
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | React 18 + TypeScript |
+| **Build** | Vite |
+| **Styling** | Tailwind CSS + shadcn/ui |
+| **Animations** | Framer Motion |
+| **State** | Zustand |
+| **Auth & Backend** | Supabase (OAuth, DB) |
+| **Calendar API** | Google Calendar v3 (REST) |
+| **Voice** | Web Speech Recognition API |
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+---
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## 🚀 Getting Started
 
-Follow these steps:
+### Prerequisites
+- Node.js ≥ 18 and npm
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+### Setup
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+```bash
+# 1. Clone the repo
+git clone https://github.com/lahiry-star-trojan/shounak.git
+cd shounak
 
-# Step 3: Install the necessary dependencies.
-npm i
+# 2. Install dependencies
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 3. Start the dev server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The app will be available at `http://localhost:5173`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Environment
 
-**Use GitHub Codespaces**
+The project uses Supabase for authentication and Google Calendar sync. The Supabase client is pre-configured in `src/integrations/supabase/client.ts`. To connect your own Supabase instance, update the URL and anon key there.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+---
 
-## What technologies are used for this project?
+## 📂 Project Structure
 
-This project is built with:
+```
+src/
+├── components/       # UI components (DayView, WeekView, AppLayout, VoiceCommandButton, etc.)
+├── hooks/            # Custom React hooks (use-mobile, use-toast)
+├── integrations/     # Supabase client configuration
+├── lib/              # Core logic (conflict detection, health score, Google Calendar API, scheduling)
+├── pages/            # Route-level pages (Index, Auth)
+└── store/            # Zustand stores (calendar, tasks, profile, notifications, meals)
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+---
 
-## How can I deploy this project?
+## 🧪 Testing
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+```bash
+npm test          # Run tests once
+npm run test:watch  # Watch mode
+```
 
-## Can I connect a custom domain to my Lovable project?
+---
 
-Yes, you can!
+## 📄 License
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+This project is private.
