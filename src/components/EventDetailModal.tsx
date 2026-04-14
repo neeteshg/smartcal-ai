@@ -50,7 +50,6 @@ const EventDetailModal: React.FC<Props> = ({ event, onClose }) => {
     }
 
     removeEvent(event.id);
-    await loadGoogleEvents();
     setDeleting(false);
     onClose();
   };
