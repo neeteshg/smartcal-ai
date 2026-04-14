@@ -24,8 +24,8 @@ import NaturalLanguageInput from './NaturalLanguageInput';
 import VoiceCommandButton from './VoiceCommandButton';
 
 const HOUR_HEIGHT = 64;
-const START_HOUR = 7;
-const END_HOUR = 22;
+const START_HOUR = 0;
+const END_HOUR = 24;
 
 
 const eventTypeClass: Record<string, string> = {
