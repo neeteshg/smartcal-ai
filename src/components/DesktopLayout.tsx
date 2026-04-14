@@ -6,15 +6,16 @@ import DesktopTopBar from './DesktopTopBar';
 import DayView from './DayView';
 import WeekView from './WeekView';
 import TaskPanel from './TaskPanel';
+import AISidebarPanel from './AISidebarPanel';
 import ProfileScreen from './ProfileScreen';
 import NewEventSheet from './NewEventSheet';
-import AISuggestionsSheet from './AISuggestionsSheet';
 import VoiceCommandButton from './VoiceCommandButton';
-import { Mic, Plus, Loader2, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Mic, Plus, Loader2 } from 'lucide-react';
 
 const DesktopLayout: React.FC = () => {
-  const { activeTab, showNewEvent, setShowNewEvent, aiRevealed } = useCalendarStore();
+  const { activeTab, showNewEvent, setShowNewEvent } = useCalendarStore();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
 
   useKeyboardShortcuts();
 
@@ -36,6 +37,8 @@ const DesktopLayout: React.FC = () => {
         onOpenAI={() => {}}
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         sidebarOpen={sidebarOpen}
+        onToggleAISidebar={() => setAiSidebarOpen(!aiSidebarOpen)}
+        aiSidebarOpen={aiSidebarOpen}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -70,6 +73,22 @@ const DesktopLayout: React.FC = () => {
             </motion.div>
           </AnimatePresence>
         </main>
+
+        {/* Right Sidebar — AI Suggestions (collapsible) */}
+        <AnimatePresence initial={false}>
+          {aiSidebarOpen && (
+            <motion.aside
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 300, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 300 }}
+              className="shrink-0 border-l border-border/40 overflow-hidden"
+              style={{ backgroundColor: 'hsl(var(--card))' }}
+            >
+              <AISidebarPanel sidebar />
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Desktop FAB — voice + new event */}
@@ -119,8 +138,7 @@ const DesktopLayout: React.FC = () => {
         )} />
       </div>
 
-      {/* AI Suggestions */}
-      {aiRevealed && <AISuggestionsSheet />}
+
 
       {/* Modals */}
       <NewEventSheet open={showNewEvent} onClose={() => setShowNewEvent(false)} />

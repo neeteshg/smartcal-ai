@@ -68,7 +68,7 @@ interface CalendarState {
 const wasOnboarded = typeof window !== 'undefined' && localStorage.getItem('smartcal-onboarded') === 'true';
 
 export const useCalendarStore = create<CalendarState>((set) => ({
-  events: defaultEvents,
+  events: [],
   addEvent: (event) => set((s) => ({ events: [...s.events, event] })),
   removeEvent: (id) => set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
   acceptAiEvent: (id) => set((s) => ({
@@ -121,11 +121,7 @@ export const useCalendarStore = create<CalendarState>((set) => ({
       }
 
       if (!token) {
-        console.warn('No Google provider_token available – using default events');
-        const currentEvents = useCalendarStore.getState().events;
-        if (currentEvents.length === 0) {
-          set({ events: defaultEvents });
-        }
+        console.warn('No Google provider_token available – skipping sync');
         return;
       }
 
@@ -142,11 +138,6 @@ export const useCalendarStore = create<CalendarState>((set) => ({
       set({ events: [...mapped, ...userCreatedEvents] });
     } catch (err) {
       console.error('Failed to load Google Calendar events:', err);
-      // On error, ensure we at least show default events
-      const currentEvents = useCalendarStore.getState().events;
-      if (currentEvents.length === 0) {
-        set({ events: defaultEvents });
-      }
     }
   },
   acceptSuggestion: async (eventId: string) => {

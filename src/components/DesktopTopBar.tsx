@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, User, LogOut, PanelLeft, PanelLeftClose } from 'lucide-react';
+import { Search, User, LogOut, PanelLeft, PanelLeftClose, PanelRight, PanelRightClose, Sparkles } from 'lucide-react';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import ViewToggle from './ViewToggle';
@@ -9,9 +9,11 @@ interface Props {
   onOpenAI: () => void;
   onToggleSidebar?: () => void;
   sidebarOpen?: boolean;
+  onToggleAISidebar?: () => void;
+  aiSidebarOpen?: boolean;
 }
 
-const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen }) => {
+const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen, onToggleAISidebar, aiSidebarOpen }) => {
   const profile = useProfileStore((s) => s.profile);
   const { activeTab, setActiveTab } = useCalendarStore();
 
@@ -45,6 +47,18 @@ const DesktopTopBar: React.FC<Props> = ({ onToggleSidebar, sidebarOpen }) => {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-3">
+        {onToggleAISidebar && (
+          <button
+            onClick={onToggleAISidebar}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
+              aiSidebarOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+            }`}
+            title={aiSidebarOpen ? 'Hide AI suggestions' : 'Show AI suggestions'}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span className="text-[11px] font-semibold hidden lg:inline">AI</span>
+          </button>
+        )}
         <div
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-muted-foreground"
           style={{ backgroundColor: 'hsl(var(--muted))' }}
