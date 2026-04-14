@@ -137,16 +137,23 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true, onClose
         const gap = gapEnd - gapStart;
 
         if (gap >= 90 && withTime.length === 0) {
-          // Only suggest gap-filling when there are no tasks to schedule
           const h = Math.floor(gapStart / 60);
           const m = gapStart % 60;
-          const endH = Math.floor((gapStart + 60) / 60);
-          const endM = (gapStart + 60) % 60;
+          const endH = Math.floor(gapEnd / 60);
+          const endM = gapEnd % 60;
+          
+          // Helper for 12hr am/pm format
+          const format12H = (hour: number, min: number) => {
+            const isPM = hour >= 12;
+            const h12 = hour % 12 || 12;
+            return `${h12}:${String(min).padStart(2, '0')} ${isPM ? 'PM' : 'AM'}`;
+          };
+          
           result.push({
             id: `gap-${gapStart}`,
             type: 'gap',
             title: `${Math.floor(gap / 60)}h ${gap % 60}m free block`,
-            subtitle: `${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} — ${endH > 12 ? endH - 12 : endH}:${String(endM).padStart(2, '0')} ${endH >= 12 ? 'PM' : 'AM'}`,
+            subtitle: `${format12H(h, m)} — ${format12H(endH, endM)}`,
             reason: `Gap between "${curr.title}" and "${next.title}"`,
             priority: 0,
             icon: Clock,
