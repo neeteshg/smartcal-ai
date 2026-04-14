@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, PanInfo, motion } from 'framer-motion';
-import { CheckCircle2, Circle, Plus, ChevronUp, ChevronDown, BookOpen, Calendar, Sparkles, Clock, Zap, Trash2, Tag, Flag } from 'lucide-react';
+import { CheckCircle2, Circle, Plus, ChevronUp, ChevronDown, BookOpen, Calendar, Sparkles, Clock, Zap, Trash2, Tag, Flag, Pencil, X } from 'lucide-react';
 import { useTaskStore, Task, Priority, TaskCategory } from '@/store/useTaskStore';
 import { useStudyStore } from '@/store/useStudyStore';
 import { useCalendarStore } from '@/store/useCalendarStore';
@@ -33,7 +33,7 @@ interface TaskPanelProps {
 }
 
 const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false }) => {
-  const { tasks, addTask, toggleTask, removeTask, clearCompleted, scheduleTask, unscheduleTask } = useTaskStore();
+  const { tasks, addTask, updateTask, toggleTask, removeTask, clearCompleted, scheduleTask, unscheduleTask } = useTaskStore();
   const { assignments } = useStudyStore();
   const { events, addEvent } = useCalendarStore();
   const [expanded, setExpanded] = useState(sidebar); // sidebar is always expanded
@@ -46,6 +46,33 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
   const [filterCategory, setFilterCategory] = useState<TaskCategory | 'All'>('All');
   const [addedNotification, setAddedNotification] = useState<string | null>(null);
   const [removedNotification, setRemovedNotification] = useState<string | null>(null);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPriority, setEditPriority] = useState<Priority>('Medium');
+  const [editCategory, setEditCategory] = useState<TaskCategory>('Academics');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editEstimate, setEditEstimate] = useState('');
+
+  const startEditing = (task: Task) => {
+    setEditingTaskId(task.id);
+    setEditTitle(task.title);
+    setEditPriority(task.priority);
+    setEditCategory(task.category || 'Academics');
+    setEditDueDate(task.dueDate || '');
+    setEditEstimate(task.estimatedMinutes ? String(task.estimatedMinutes) : '');
+  };
+
+  const saveEdit = () => {
+    if (!editingTaskId || !editTitle.trim()) return;
+    updateTask(editingTaskId, {
+      title: editTitle.trim(),
+      priority: editPriority,
+      category: editCategory,
+      dueDate: editDueDate || undefined,
+      estimatedMinutes: editEstimate ? parseInt(editEstimate) : undefined,
+    });
+    setEditingTaskId(null);
+  };
 
   const studyTasks = assignments.map((a) => {
     const sessionsCompleted = a.sessions.filter((s) => s.completed).length;
@@ -160,7 +187,89 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
   const visibleTasks = isExpanded ? [...filteredRemaining, ...filteredDone] : filteredRemaining.slice(0, PREVIEW_TASK_COUNT);
   const hiddenCount = filteredRemaining.length + filteredDone.length - visibleTasks.length;
 
+  const formatDateDisplay = (dateStr: string) => {
+    if (!dateStr) return '';
+    try {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const editFormInline = (task: Task) => (
+    <div className="space-y-2 p-3 rounded-xl my-1" style={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--primary) / 0.3)' }}>
+      <input
+        value={editTitle}
+        onChange={(e) => setEditTitle(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
+        className="w-full text-sm px-3 py-2 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+        autoFocus
+      />
+      <div className="flex items-center gap-1">
+        <Flag className="w-3 h-3 text-muted-foreground" />
+        {PRIORITIES.map((p) => (
+          <button
+            key={p}
+            onClick={() => setEditPriority(p)}
+            className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${editPriority === p ? '' : 'text-muted-foreground hover:text-foreground'}`}
+            style={editPriority === p ? { backgroundColor: `${priorityColor[p]}20`, color: priorityColor[p] } : undefined}
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-1 flex-wrap">
+        <Tag className="w-3 h-3 text-muted-foreground shrink-0" />
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            onClick={() => setEditCategory(c)}
+            className={`text-[10px] font-medium px-2 py-1 rounded-md transition-colors ${editCategory === c ? '' : 'text-muted-foreground hover:text-foreground'}`}
+            style={editCategory === c ? { backgroundColor: `${categoryColors[c]}20`, color: categoryColors[c] } : undefined}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="date"
+          value={editDueDate}
+          onChange={(e) => setEditDueDate(e.target.value)}
+          className="flex-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border outline-none focus:border-primary"
+        />
+        <input
+          value={editEstimate}
+          onChange={(e) => setEditEstimate(e.target.value.replace(/\D/g, ''))}
+          placeholder="Est. min"
+          className="w-20 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={saveEdit}
+          disabled={!editTitle.trim()}
+          className="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-40"
+          style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
+        >
+          Save
+        </button>
+        <button
+          onClick={() => setEditingTaskId(null)}
+          className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground"
+          style={{ border: '1px solid hsl(var(--border))' }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+
   const renderTask = (task: Task) => {
+    if (editingTaskId === task.id) {
+      return <div key={task.id}>{editFormInline(task)}</div>;
+    }
     return (
       <div
         key={task.id}
@@ -205,7 +314,7 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
               </span>
             )}
             {task.dueDate && (
-              <span className="text-[10px] text-muted-foreground">Due {task.dueDate}</span>
+              <span className="text-[10px] text-muted-foreground">Due {formatDateDisplay(task.dueDate)}</span>
             )}
             <span
               className="w-2 h-2 rounded-full shrink-0"
@@ -226,14 +335,23 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
             )}
           </div>
         </div>
-        {/* Delete button */}
-        <button
-          onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}
-          className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10"
-          title="Delete task"
-        >
-          <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
-        </button>
+        {/* Edit + Delete buttons */}
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            onClick={(e) => { e.stopPropagation(); startEditing(task); }}
+            className="p-1 rounded hover:bg-primary/10"
+            title="Edit task"
+          >
+            <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-primary transition-colors" />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}
+            className="p-1 rounded hover:bg-destructive/10"
+            title="Delete task"
+          >
+            <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
+          </button>
+        </div>
       </div>
     );
   };
@@ -286,10 +404,10 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
       </div>
       <div className="flex items-center gap-2">
         <input
+          type="date"
           value={newDueDate}
           onChange={(e) => setNewDueDate(e.target.value)}
-          placeholder="Due date (e.g. Friday)"
-          className="flex-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border placeholder:text-muted-foreground outline-none focus:border-primary"
+          className="flex-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-card text-foreground border border-border outline-none focus:border-primary"
         />
         <input
           value={newEstimate}

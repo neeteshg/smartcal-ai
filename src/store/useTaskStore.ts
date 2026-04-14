@@ -18,6 +18,7 @@ export interface Task {
 interface TaskState {
   tasks: Task[];
   addTask: (task: Task) => void;
+  updateTask: (id: string, updates: Partial<Task>) => void;
   toggleTask: (id: string) => void;
   removeTask: (id: string) => void;
   clearCompleted: () => void;
@@ -28,6 +29,10 @@ interface TaskState {
 export const useTaskStore = create<TaskState>((set) => ({
   tasks: [],
   addTask: (task) => set((s) => ({ tasks: [...s.tasks, task] })),
+  updateTask: (id, updates) =>
+    set((s) => ({
+      tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)),
+    })),
   toggleTask: (id) =>
     set((s) => ({
       tasks: s.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
