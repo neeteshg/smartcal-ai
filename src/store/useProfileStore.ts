@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type AcademicYear = 'Freshman' | 'Sophomore' | 'Junior' | 'Senior' | 'Graduate';
+export type AcademicYear = 'Freshman' | 'Sophomore' | 'Junior' | 'Senior' | 'Graduate' | '';
 export type PeakHours = 'Morning' | 'Afternoon' | 'Evening' | 'Night';
 export type SessionLength = '30min' | '1hr' | '2hr' | '3hr';
 export type BreakFrequency = '30min' | '1hr' | '2hr';
@@ -86,15 +86,17 @@ const defaultTemplates: ScheduleTemplate[] = [
   { id: 'tpl-2', name: 'Finals Week', createdAt: new Date(2025, 4, 1), eventCount: 8 },
 ];
 
+const defaultProfile: UserProfile = {
+  name: 'Student',
+  email: '',
+  avatarEmoji: '🎓',
+  university: '',
+  academicYear: '',
+  major: '',
+};
+
 export const useProfileStore = create<ProfileState>((set) => ({
-  profile: {
-    name: 'Alex Johnson',
-    email: 'alex.johnson@marshall.usc.edu',
-    avatarEmoji: '🎓',
-    university: 'USC Marshall School of Business',
-    academicYear: 'Graduate',
-    major: 'MBA – Strategy & Finance',
-  },
+  profile: { ...defaultProfile },
   preferences: { ...defaultPreferences },
   locations: defaultLocations,
   templates: defaultTemplates,
