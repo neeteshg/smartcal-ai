@@ -29,32 +29,38 @@ const ConflictResolutionCard: React.FC<Props> = ({ open, conflict, onClose }) =>
     setApplying(true);
 
     const googleEventId = movedEvent.googleEventId;
-    if (!googleEventId) {
-      toast.error('Cannot update: event not synced with Google Calendar');
-      setApplying(false);
-      return;
-    }
 
     try {
-      let token = (await supabase.auth.getSession()).data.session?.provider_token ?? null;
-      if (!token) token = localStorage.getItem('smartcal-google-token');
-      if (!token) {
-        toast.error('No Google token available');
-        setApplying(false);
-        return;
+      if (googleEventId) {
+        let token = (await supabase.auth.getSession()).data.session?.provider_token ?? null;
+        if (!token) token = localStorage.getItem('smartcal-google-token');
+        if (!token) {
+          toast.error('No Google token available');
+          setApplying(false);
+          return;
+        }
+
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const today = new Date();
+        const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), resolution.newStartHour!, resolution.newStartMin!, 0);
+        const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), resolution.newEndHour!, resolution.newEndMin!, 0);
+
+        await updateEventInGoogle(token, googleEventId, {
+          start: { dateTime: startDate.toISOString(), timeZone: tz },
+          end: { dateTime: endDate.toISOString(), timeZone: tz },
+        });
+
+        await loadGoogleEvents();
+      } else {
+        // Fallback for events that are purely local
+        useCalendarStore.getState().updateEvent(movedEvent.id, {
+          startHour: resolution.newStartHour,
+          startMin: resolution.newStartMin!,
+          endHour: resolution.newEndHour!,
+          endMin: resolution.newEndMin!
+        });
       }
 
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const today = new Date();
-      const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), resolution.newStartHour!, resolution.newStartMin!, 0);
-      const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), resolution.newEndHour!, resolution.newEndMin!, 0);
-
-      await updateEventInGoogle(token, googleEventId, {
-        start: { dateTime: startDate.toISOString(), timeZone: tz },
-        end: { dateTime: endDate.toISOString(), timeZone: tz },
-      });
-
-      await loadGoogleEvents();
       toast.success('Conflict resolved');
       onClose();
     } catch (err) {

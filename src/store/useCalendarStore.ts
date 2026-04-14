@@ -44,6 +44,7 @@ interface CalendarState {
   events: CalEvent[];
   addEvent: (event: CalEvent) => void;
   removeEvent: (id: string) => void;
+  updateEvent: (id: string, partial: Partial<CalEvent>) => void;
   acceptAiEvent: (id: string) => void;
   dismissAiEvent: (id: string) => void;
   onboarded: boolean;
@@ -71,6 +72,9 @@ export const useCalendarStore = create<CalendarState>((set) => ({
   events: [],
   addEvent: (event) => set((s) => ({ events: [...s.events, event] })),
   removeEvent: (id) => set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
+  updateEvent: (id, partial) => set((s) => ({
+    events: s.events.map(e => e.id === id ? { ...e, ...partial } : e)
+  })),
   acceptAiEvent: (id) => set((s) => ({
     events: s.events.map((e) => e.id === id ? { ...e, aiGenerated: false, aiAccepted: true } : e),
   })),
