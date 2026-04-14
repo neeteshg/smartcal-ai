@@ -9,7 +9,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import AchievementBadges from './AchievementBadges';
 import SettingsScreen from './SettingsScreen';
 import { supabase } from '@/integrations/supabase/client';
-import { calculateHealthScore } from '@/lib/healthScore';
+import { Session } from '@supabase/supabase-js';
 
 const avatarOptions = ['🎓', '👨‍💻', '👩‍💻', '🧑‍🔬', '👨‍🎨', '👩‍⚕️', '🦊', '🐱', '🌟', '🎯', '🚀', '🎵'];
 
@@ -30,6 +30,16 @@ const ProfileScreen: React.FC = () => {
   const { streak, bestStreak, streakFreezeAvailable } = useGamificationStore();
   const { assignments } = useStudyStore();
   const { tasks } = useTaskStore();
+  
+  const [session, setSession] = useState<Session | null>(null);
+
+  React.useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+  }, []);
+
+  const meta = session?.user?.user_metadata || {};
+  const userName = meta.full_name || profile.name;
+  const userAvatarUrl = meta.avatar_url;
 
   const { events } = useCalendarStore();
 
@@ -56,13 +66,13 @@ const ProfileScreen: React.FC = () => {
     return Math.round((accepted / aiEvents.length) * 100);
   })();
 
-  const healthScoreResult = calculateHealthScore(events);
+  const pendingTasks = tasks.filter((t) => !t.completed).length;
 
   const stats = [
     { label: 'Study Hours', value: `${totalStudyHours || 0}h`, icon: BookOpen, color: 'hsl(32, 100%, 50%)' },
     { label: 'Tasks Done', value: `${completedTasks}`, icon: CheckCircle2, color: 'hsl(155, 100%, 50%)' },
+    { label: 'Pending Tasks', value: `${pendingTasks}`, icon: Edit3, color: 'hsl(276, 100%, 69%)' },
     { label: 'AI Accepted', value: `${aiAcceptedPct}%`, icon: Sparkles, color: 'hsl(var(--primary))' },
-    { label: 'Health', value: `${healthScoreResult.score}`, icon: Heart, color: 'hsl(276, 100%, 69%)' },
   ];
 
   if (showSettings) {
@@ -108,15 +118,24 @@ const ProfileScreen: React.FC = () => {
               onClick={() => setShowAvatarPicker(!showAvatarPicker)}
               className="relative shrink-0"
             >
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center text-4xl"
-                style={{
-                  backgroundColor: 'hsl(var(--card))',
-                  boxShadow: '0 0 0 3px hsl(191 100% 50% / 0.3), 0 0 16px hsl(var(--primary) / 0.15)',
-                }}
-              >
-                {profile.avatarEmoji}
-              </div>
+              {userAvatarUrl ? (
+                <img
+                  src={userAvatarUrl}
+                  alt={userName}
+                  className="w-20 h-20 rounded-full object-cover"
+                  style={{ boxShadow: '0 0 0 3px hsl(191 100% 50% / 0.3), 0 0 16px hsl(var(--primary) / 0.15)' }}
+                />
+              ) : (
+                <div
+                  className="w-20 h-20 rounded-full flex items-center justify-center text-4xl"
+                  style={{
+                    backgroundColor: 'hsl(var(--card))',
+                    boxShadow: '0 0 0 3px hsl(191 100% 50% / 0.3), 0 0 16px hsl(var(--primary) / 0.15)',
+                  }}
+                >
+                  {profile.avatarEmoji}
+                </div>
+              )}
               <div
                 className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full flex items-center justify-center"
                 style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--background))' }}
@@ -125,9 +144,31 @@ const ProfileScreen: React.FC = () => {
               </div>
             </motion.button>
             <div className="flex-1 min-w-0">
-              <div className="text-base font-bold" style={{ color: 'hsl(var(--foreground))' }}>{profile.name}</div>
-              <div className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground))' }}>{profile.university}</div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'hsl(225 14% 45%)' }}>{profile.academicYear} • {profile.major}</div>
+              <div className="text-base font-bold" style={{ color: 'hsl(var(--foreground))' }}>{userName}</div>
+              <input 
+                className="text-xs mt-0.5 w-full bg-transparent border-none outline-none focus:ring-1 ring-primary/50 rounded px-1 -ml-1 transition-all" 
+                style={{ color: 'hsl(var(--muted-foreground))' }} 
+                value={profile.university}
+                onChange={(e) => updateProfile({ university: e.target.value })}
+                placeholder="Add University..."
+              />
+              <div className="flex flex-wrap gap-1 text-[11px] mt-0.5 -ml-1">
+                <input 
+                  className="w-[80px] bg-transparent border-none outline-none focus:ring-1 ring-primary/50 rounded px-1 transition-all" 
+                  style={{ color: 'hsl(225 14% 45%)' }} 
+                  value={profile.academicYear}
+                  onChange={(e) => updateProfile({ academicYear: e.target.value as any })}
+                  placeholder="Year"
+                />
+                <span style={{ color: 'hsl(225 14% 45%)' }}>•</span>
+                <input 
+                  className="flex-1 min-w-[100px] bg-transparent border-none outline-none focus:ring-1 ring-primary/50 rounded px-1 transition-all" 
+                  style={{ color: 'hsl(225 14% 45%)' }} 
+                  value={profile.major}
+                  onChange={(e) => updateProfile({ major: e.target.value })}
+                  placeholder="Add Major..."
+                />
+              </div>
             </div>
           </motion.div>
 
@@ -164,42 +205,30 @@ const ProfileScreen: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Streak Card */}
+          {/* Today's Progress Card */}
           <motion.div
             variants={fadeUp}
-            className="rounded-xl p-4"
+            className="rounded-xl p-4 space-y-3"
             style={{ backgroundColor: 'hsl(var(--card))' }}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <motion.span
-                  className="text-3xl"
-                  animate={{ scale: [1, 1.15, 1] }}
-                  transition={{ repeat: Infinity, duration: 2 }}
-                >
-                  🔥
-                </motion.span>
-                <div>
-                  <div className="text-lg font-bold" style={{ color: 'hsl(32, 100%, 50%)', textShadow: '0 0 12px hsl(32 100% 50% / 0.3)' }}>
-                    {streak} Day Streak
-                  </div>
-                  <div className="text-[10px]" style={{ color: 'hsl(var(--muted-foreground))' }}>
-                    Best: {bestStreak} days
-                  </div>
-                </div>
-              </div>
-              {streakFreezeAvailable && (
-                <div
-                  className="flex items-center gap-1 text-[10px] font-medium px-2.5 py-1 rounded-full"
-                  style={{
-                    color: 'hsl(var(--primary))',
-                    backgroundColor: 'hsl(191, 100%, 50%, 0.1)',
-                  }}
-                >
-                  <Snowflake className="w-3 h-3" />
-                  1 freeze
-                </div>
-              )}
+              <h3 className="text-sm font-bold tracking-tight">Today's Progress</h3>
+              <span className="text-xs font-semibold text-primary">{tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0}%</span>
+            </div>
+            
+            <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'hsl(var(--muted))' }}>
+              <motion.div 
+                className="h-full rounded-full" 
+                style={{ backgroundColor: 'hsl(var(--primary))' }}
+                initial={{ width: 0 }}
+                animate={{ width: `${tasks.length > 0 ? (completedTasks / tasks.length) * 100 : 0}%` }}
+                transition={{ duration: 1, ease: 'easeOut' }}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{completedTasks} completed</span>
+              <span>{pendingTasks} remaining</span>
             </div>
           </motion.div>
 

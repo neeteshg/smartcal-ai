@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useGamificationStore, Badge } from '@/store/useGamificationStore';
+import { useTaskStore } from '@/store/useTaskStore';
+import { useCalendarStore } from '@/store/useCalendarStore';
 
 const cardBg = 'hsl(var(--card))';
 const lockedBg = 'hsl(var(--border))';
@@ -9,8 +10,23 @@ const textSecondary = 'hsl(var(--muted-foreground))';
 const cyan = 'hsl(var(--primary))';
 
 const AchievementBadges: React.FC = () => {
-  const { badges } = useGamificationStore();
-  const [selected, setSelected] = useState<Badge | null>(null);
+  const { tasks } = useTaskStore();
+  const { events } = useCalendarStore();
+  const [selected, setSelected] = useState<any | null>(null);
+
+  const completedTasks = tasks.filter(t => t.completed).length;
+  const scheduledAi = events.filter(e => e.aiGenerated && e.aiAccepted).length;
+  const longStudySessions = events.filter(e => e.type === 'study' && (e.endHour*60+e.endMin) - (e.startHour*60+e.startMin) >= 120).length;
+
+  const badges = [
+    { id: 'fresh-start', name: 'Fresh Start', description: 'Completed your first task.', icon: '🌱', unlocked: completedTasks > 0 },
+    { id: 'task-master', name: 'Task Master', description: 'Completed at least 5 tasks.', icon: '✅', unlocked: completedTasks >= 5 },
+    { id: 'deep-work', name: 'Deep Work', description: 'Scheduled a 2+ hour focus block.', icon: '🧠', unlocked: longStudySessions > 0 },
+    { id: 'ai-believer', name: 'AI Believer', description: 'Accepted an AI smart suggestion.', icon: '🤖', unlocked: scheduledAi > 0 },
+    { id: 'planner', name: 'Planner', description: 'Populated your calendar with 10+ events.', icon: '📅', unlocked: events.length >= 10 },
+    { id: 'super-student', name: 'Super Student', description: 'Completed 20+ tasks.', icon: '🎓', unlocked: completedTasks >= 20 }
+  ];
+
   const unlocked = badges.filter((b) => b.unlocked).length;
 
   return (
@@ -67,11 +83,6 @@ const AchievementBadges: React.FC = () => {
               <div>
                 <div className="text-sm font-semibold" style={{ color: textPrimary }}>{selected.name}</div>
                 <div className="text-[10px] mt-0.5" style={{ color: textSecondary }}>{selected.description}</div>
-                {selected.unlockedAt && (
-                  <div className="text-[9px] mt-1" style={{ color: cyan }}>
-                    Earned {selected.unlockedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                  </div>
-                )}
               </div>
             </div>
           </motion.div>
