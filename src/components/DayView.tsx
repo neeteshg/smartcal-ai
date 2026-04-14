@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { motion, AnimatePresence, PanInfo, useMotionValue, useTransform } from 'framer-motion';
-import { Plus, ChevronLeft, ChevronRight, BookOpen, UtensilsCrossed, Bell, CalendarDays, Check, X, Lock, Mic, Loader2, RefreshCw } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, BookOpen, UtensilsCrossed, Bell, CalendarDays, Check, X, Lock, Mic, Loader2, RefreshCw, Sparkles, Brain } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCalendarStore } from '@/store/useCalendarStore';
 import { CalEvent, formatTime, eventDurationMinutes } from '@/lib/data';
@@ -194,23 +194,28 @@ const DayView: React.FC = () => {
       {/* Header - mobile only */}
       {!isDesktop && (
       <header className="px-4 pt-safe-top pb-3 bg-card/90 backdrop-blur-xl sticky top-0 z-30 border-b border-border/40">
-        <div className="pt-12 flex items-center justify-between mb-1.5">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight">SmartCal</h1>
-            <StreakBadge size="sm" />
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="pt-2 flex items-center justify-between mb-4 mt-2">
+          <h1 className="text-xl font-black tracking-tight text-primary">SmartCal</h1>
+          <div className="flex items-center gap-3">
+             <motion.button
+              whileTap={{ scale: 0.85 }}
+              onClick={handleRefresh}
+              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
+              disabled={refreshing}
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </motion.button>
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={() => setShowNotifications(true)}
-              className="relative p-2 rounded-full hover:bg-muted transition-colors"
+              className="relative p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground bg-muted/30"
             >
-              <Bell className="w-5 h-5 text-muted-foreground" />
+              <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
                 <motion.span
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center"
+                  className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center"
                 >
                   {unreadCount}
                 </motion.span>
@@ -293,15 +298,6 @@ const DayView: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-          <motion.button
-            whileTap={{ scale: 0.85 }}
-            onClick={handleRefresh}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground"
-            disabled={refreshing}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          </motion.button>
-          <div className="flex items-center gap-1">
             {dateOffset !== 0 && (
               <motion.button
                 initial={{ opacity: 0, scale: 0.8 }}
