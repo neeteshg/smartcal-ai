@@ -9,7 +9,6 @@ import { findAllConflicts } from '@/lib/conflicts';
 import { calculateHealthScore } from '@/lib/healthScore';
 import EventDetailModal from './EventDetailModal';
 import NewEventSheet from './NewEventSheet';
-import AISuggestionsSheet from './AISuggestionsSheet';
 import StudyPlannerSheet from './StudyPlannerSheet';
 import MealPlannerSheet from './MealPlannerSheet';
 import TimelineSkeleton from './TimelineSkeleton';
@@ -191,43 +190,13 @@ const DayView: React.FC = () => {
           {allConflicts.length} conflict{allConflicts.length > 1 ? 's' : ''} found — Tap to fix
         </motion.button>
       )}
-      {/* Header - mobile only */}
-      {!isDesktop && (
-      <header className="px-4 pt-safe-top pb-3 bg-card/90 backdrop-blur-xl sticky top-0 z-30 border-b border-border/40">
-        <div className="pt-2 flex items-center justify-between mb-4 mt-2">
-          <h1 className="text-xl font-black tracking-tight text-primary">SmartCal</h1>
-          <div className="flex items-center gap-3">
-             <motion.button
-              whileTap={{ scale: 0.85 }}
-              onClick={handleRefresh}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
-              disabled={refreshing}
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowNotifications(true)}
-              className="relative p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground bg-muted/30"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center"
-                >
-                  {unreadCount}
-                </motion.span>
-              )}
-            </motion.button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between">
+      {/* Universal day navigation bar */}
+      <div className="px-4 md:px-6 py-3 flex items-center justify-between border-b border-border/30 bg-card/50 backdrop-blur-sm sticky top-0 z-30">
+        <div className="flex items-center gap-3">
           <motion.button
             whileTap={{ scale: 0.85 }}
             onClick={() => setDateOffset((d: number) => d - 1)}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground"
+            className="p-1.5 md:p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
           >
             <ChevronLeft className="w-4 h-4" />
           </motion.button>
@@ -235,7 +204,7 @@ const DayView: React.FC = () => {
             key={dateOffset}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-sm text-muted-foreground font-medium flex items-center gap-2"
+            className="text-sm md:text-base font-semibold text-foreground flex items-center gap-2"
           >
             {dayLabel}
             {unreviewed > 0 && (
@@ -251,16 +220,15 @@ const DayView: React.FC = () => {
           <div className="relative">
             <button
               onClick={() => setShowHealthDropdown(!showHealthDropdown)}
-              className="relative w-10 h-10 rounded-full flex items-center justify-center"
-              style={{ background: 'transparent' }}
+              className="relative w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center"
             >
-              <svg width="40" height="40" viewBox="0 0 40 40">
+              <svg width="100%" height="100%" viewBox="0 0 40 40">
                 <circle cx="20" cy="20" r="17" fill="none" stroke="hsl(var(--border))" strokeWidth="3" opacity="0.3" />
                 <circle cx="20" cy="20" r="17" fill="none" stroke={scoreColor} strokeWidth="3"
                   strokeDasharray={`${(healthScore.score / 10) * 106.8} 106.8`}
                   strokeLinecap="round" transform="rotate(-90 20 20)" />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-foreground">
+              <span className="absolute inset-0 flex items-center justify-center text-[12px] md:text-[14px] font-bold text-foreground">
                 {healthScore.score}
               </span>
             </button>
@@ -270,7 +238,7 @@ const DayView: React.FC = () => {
                   initial={{ opacity: 0, y: -4, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.95 }}
-                  className="absolute top-12 right-0 z-50 w-52 rounded-xl p-3 shadow-lg"
+                  className="absolute top-10 md:top-12 left-0 z-50 w-52 rounded-xl p-3 shadow-lg"
                   style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}
                 >
                   {[
@@ -298,139 +266,35 @@ const DayView: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-          <div className="flex items-center gap-1">
-            {dateOffset !== 0 && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                whileTap={{ scale: 0.85 }}
-                onClick={() => setDateOffset(0)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 px-2 py-1 rounded-full"
-              >
-                <CalendarDays className="w-3 h-3" />
-                Today
-              </motion.button>
-            )}
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={handleRefresh}
+            className="p-1.5 md:p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
+            disabled={refreshing}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 md:w-4 md:h-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={() => setDateOffset((d: number) => d + 1)}
+            className="p-1.5 md:p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </motion.button>
+          {dateOffset !== 0 && (
             <motion.button
-              whileTap={{ scale: 0.85 }}
-              onClick={() => setDateOffset((d: number) => d + 1)}
-              className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => setDateOffset(0)}
+              className="flex items-center gap-1 text-[10px] md:text-xs font-semibold text-primary bg-primary/10 px-2 md:px-3 py-1 md:py-1.5 rounded-full hover:bg-primary/20 transition-colors"
             >
-              <ChevronRight className="w-4 h-4" />
+              <CalendarDays className="w-3.5 h-3.5" />
+              Today
             </motion.button>
-          </div>
+          )}
         </div>
-      </header>
-      )}
-
-      {/* Desktop day navigation bar */}
-      {isDesktop && (
-        <div className="px-6 py-3 flex items-center justify-between border-b border-border/30">
-          <div className="flex items-center gap-3">
-            <motion.button
-              whileTap={{ scale: 0.85 }}
-              onClick={() => setDateOffset((d: number) => d - 1)}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </motion.button>
-            <motion.span
-              key={dateOffset}
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-base font-semibold text-foreground flex items-center gap-2"
-            >
-              {dayLabel}
-              {unreviewed > 0 && (
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
-                >
-                  {unreviewed} AI
-                </span>
-              )}
-            </motion.span>
-            {/* Health Score Badge - Desktop */}
-            <div className="relative">
-              <button
-                onClick={() => setShowHealthDropdown(!showHealthDropdown)}
-                className="relative w-10 h-10 rounded-full flex items-center justify-center"
-              >
-                <svg width="40" height="40" viewBox="0 0 40 40">
-                  <circle cx="20" cy="20" r="17" fill="none" stroke="hsl(var(--border))" strokeWidth="3" opacity="0.3" />
-                  <circle cx="20" cy="20" r="17" fill="none" stroke={scoreColor} strokeWidth="3"
-                    strokeDasharray={`${(healthScore.score / 10) * 106.8} 106.8`}
-                    strokeLinecap="round" transform="rotate(-90 20 20)" />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-foreground">
-                  {healthScore.score}
-                </span>
-              </button>
-              <AnimatePresence>
-                {showHealthDropdown && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.95 }}
-                    className="absolute top-12 left-0 z-50 w-52 rounded-xl p-3 shadow-lg"
-                    style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}
-                  >
-                    {[
-                      { label: 'Balance', value: healthScore.balance },
-                      { label: 'Breaks', value: healthScore.breaks },
-                      { label: 'Focus Time', value: healthScore.focusTime },
-                      { label: 'Recovery', value: healthScore.recovery },
-                    ].map((d) => (
-                      <div key={d.label} className="mb-2 last:mb-0">
-                        <div className="flex justify-between text-[10px] mb-0.5">
-                          <span className="text-muted-foreground font-medium">{d.label}</span>
-                          <span className="text-foreground font-semibold">{d.value}/2.5</span>
-                        </div>
-                        <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'hsl(var(--muted))' }}>
-                          <div className="h-full rounded-full transition-all" style={{ width: `${(d.value / 2.5) * 100}%`, backgroundColor: scoreColor }} />
-                        </div>
-                      </div>
-                    ))}
-                    {healthScore.score < 6 && (
-                      <p className="text-[10px] text-muted-foreground mt-2 pt-2" style={{ borderTop: '1px solid hsl(var(--border) / 0.4)' }}>
-                        💡 {lowestDim.nudge}
-                      </p>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            <motion.button
-              whileTap={{ scale: 0.85 }}
-              onClick={handleRefresh}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
-              disabled={refreshing}
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.85 }}
-              onClick={() => setDateOffset((d: number) => d + 1)}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </motion.button>
-            {dateOffset !== 0 && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setDateOffset(0)}
-                className="flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-full hover:bg-primary/20 transition-colors"
-              >
-                <CalendarDays className="w-3.5 h-3.5" />
-                Today
-              </motion.button>
-            )}
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Natural language input bar */}
       <NaturalLanguageInput />
@@ -664,132 +528,14 @@ const DayView: React.FC = () => {
         </div>
       </motion.div>
 
-      {/* FAB cluster - mobile only */}
-      {!isDesktop && (
-      <div className="fixed bottom-[5.5rem] right-5 z-40 flex flex-col items-end gap-2.5">
-        <AnimatePresence>
-          {fabOpen && (
-            <>
-              <motion.button
-                initial={{ opacity: 0, scale: 0.3, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.3, y: 20 }}
-                transition={{ type: 'spring', damping: 20, stiffness: 300, delay: 0.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => { setShowMealPlanner(true); setFabOpen(false); }}
-                className="flex items-center gap-2 h-11 pl-3 pr-4 rounded-2xl shadow-lg text-accent-foreground"
-                style={{ backgroundColor: 'hsl(var(--accent))' }}
-              >
-                <UtensilsCrossed className="w-4 h-4" />
-                <span className="text-xs font-semibold">Meal Plan</span>
-              </motion.button>
-              <motion.button
-                initial={{ opacity: 0, scale: 0.3, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.3, y: 20 }}
-                transition={{ type: 'spring', damping: 20, stiffness: 300, delay: 0.05 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => { setShowStudyPlanner(true); setFabOpen(false); }}
-                className="flex items-center gap-2 h-11 pl-3 pr-4 rounded-2xl shadow-lg text-primary-foreground"
-                style={{ backgroundColor: 'hsl(var(--cal-orange))' }}
-              >
-                <BookOpen className="w-4 h-4" />
-                <span className="text-xs font-semibold">Study Plan</span>
-              </motion.button>
-              <motion.button
-                initial={{ opacity: 0, scale: 0.3, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.3, y: 20 }}
-                transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => { setShowNewEvent(true); setFabOpen(false); }}
-                className="flex items-center gap-2 h-11 pl-3 pr-4 rounded-2xl bg-primary text-primary-foreground shadow-lg"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="text-xs font-semibold">New Event</span>
-              </motion.button>
-            </>
-          )}
-        </AnimatePresence>
-        <div className="flex items-center gap-2.5">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            animate={{ rotate: fabOpen ? 45 : 0 }}
-            transition={{ type: 'spring', damping: 18 }}
-            onClick={() => setFabOpen(!fabOpen)}
-            className="w-10 h-10 rounded-full flex items-center justify-center shadow-md"
-            style={{
-              backgroundColor: 'hsl(var(--card))',
-              border: '1px solid hsl(var(--border))',
-            }}
-            title="New event"
-          >
-            <Plus className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground))' }} />
-          </motion.button>
-          <VoiceCommandButton renderTrigger={({ onClick, state: voiceState, micColor }) => (
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={onClick}
-              className="w-14 h-14 rounded-full flex items-center justify-center relative"
-              style={{
-                background: voiceState === 'listening'
-                  ? 'linear-gradient(135deg, hsl(191 100% 50%), hsl(210 100% 60%))'
-                  : 'linear-gradient(135deg, hsl(191 100% 50% / 0.15), hsl(210 100% 60% / 0.15))',
-                border: voiceState === 'listening' ? 'none' : '2px solid hsl(191 100% 50% / 0.4)',
-                boxShadow: voiceState === 'listening'
-                  ? '0 0 20px rgba(0, 212, 255, 0.5), 0 0 40px rgba(0, 212, 255, 0.2)'
-                  : '0 4px 16px rgba(0, 212, 255, 0.15)',
-              }}
-              title="Voice input — speak to schedule"
-            >
-              {voiceState === 'processing' ? (
-                <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
-              ) : (
-                <Mic className="w-6 h-6" style={{ color: voiceState === 'listening' ? '#fff' : micColor }} />
-              )}
-              {voiceState === 'idle' && (
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute inset-0 rounded-full"
-                  style={{ border: '1.5px solid hsl(191 100% 50% / 0.3)' }}
-                />
-              )}
-            </motion.button>
-          )} />
-        </div>
-      </div>
-      )}
+      </motion.div>
 
-      {/* Backdrop when FAB is open - mobile only */}
-      {!isDesktop && (
-      <AnimatePresence>
-        {fabOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setFabOpen(false)}
-            className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px]"
-          />
-        )}
-      </AnimatePresence>
-      )}
-
-      {/* Modals */}
+      {/* Modals & Overlays */}
       <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
-      {!isDesktop && (
-        <>
-          <NewEventSheet open={showNewEvent} onClose={() => setShowNewEvent(false)} />
-          {aiRevealed && <AISuggestionsSheet />}
-          <NotificationCenter open={showNotifications} onClose={() => setShowNotifications(false)} />
-          <TaskPanel onHighlightEvent={handleHighlightEvent} />
-          <CaliMascot />
-          <MilestoneCelebration />
-        </>
-      )}
-      <StudyPlannerSheet open={showStudyPlanner} onClose={() => setShowStudyPlanner(false)} />
-      <MealPlannerSheet open={showMealPlanner} onClose={() => setShowMealPlanner(false)} />
+      <NotificationCenter open={showNotifications} onClose={() => setShowNotifications(false)} />
+      <CaliMascot />
+      <MilestoneCelebration />
+      
       {allConflicts.length > 0 && (
         <ConflictResolutionCard
           open={showConflictCard}
