@@ -8,16 +8,17 @@ import WeekView from './WeekView';
 import TaskPanel from './TaskPanel';
 import ProfileScreen from './ProfileScreen';
 import NewEventSheet from './NewEventSheet';
+import AISuggestionsSheet from './AISuggestionsSheet';
+import VoiceCommandButton from './VoiceCommandButton';
+import { Mic, Plus, Loader2 } from 'lucide-react';
 
 const DesktopLayout: React.FC = () => {
-  const { activeTab, showNewEvent, setShowNewEvent } = useCalendarStore();
+  const { activeTab, showNewEvent, setShowNewEvent, aiRevealed } = useCalendarStore();
 
   useKeyboardShortcuts();
 
   const renderCenter = () => {
     switch (activeTab) {
-      case 'tasks':
-        return <TaskPanel />;
       case 'profile':
         return <ProfileScreen />;
       case 'week':
@@ -51,6 +52,57 @@ const DesktopLayout: React.FC = () => {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Desktop FAB — voice + new event */}
+      <div className="fixed bottom-8 right-8 z-40 flex items-center gap-3">
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          onClick={() => setShowNewEvent(true)}
+          className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg"
+          style={{
+            backgroundColor: 'hsl(var(--card))',
+            border: '1px solid hsl(var(--border))',
+          }}
+          title="New event"
+        >
+          <Plus className="w-5 h-5" style={{ color: 'hsl(var(--muted-foreground))' }} />
+        </motion.button>
+        <VoiceCommandButton renderTrigger={({ onClick, state: voiceState, micColor }) => (
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={onClick}
+            className="w-14 h-14 rounded-full flex items-center justify-center relative"
+            style={{
+              background: voiceState === 'listening'
+                ? 'linear-gradient(135deg, hsl(191 100% 50%), hsl(210 100% 60%))'
+                : 'linear-gradient(135deg, hsl(191 100% 50% / 0.15), hsl(210 100% 60% / 0.15))',
+              border: voiceState === 'listening' ? 'none' : '2px solid hsl(191 100% 50% / 0.4)',
+              boxShadow: voiceState === 'listening'
+                ? '0 0 20px rgba(0, 212, 255, 0.5), 0 0 40px rgba(0, 212, 255, 0.2)'
+                : '0 4px 16px rgba(0, 212, 255, 0.15)',
+            }}
+            title="Voice input — speak to schedule"
+          >
+            {voiceState === 'processing' ? (
+              <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
+            ) : (
+              <Mic className="w-6 h-6" style={{ color: voiceState === 'listening' ? '#fff' : micColor }} />
+            )}
+            {voiceState === 'idle' && (
+              <motion.div
+                animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
+                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute inset-0 rounded-full"
+                style={{ border: '1.5px solid hsl(191 100% 50% / 0.3)' }}
+              />
+            )}
+          </motion.button>
+        )} />
+      </div>
+
+      {/* Task Panel + AI Suggestions on desktop */}
+      <TaskPanel />
+      {aiRevealed && <AISuggestionsSheet />}
 
       {/* Modals */}
       <NewEventSheet open={showNewEvent} onClose={() => setShowNewEvent(false)} />
