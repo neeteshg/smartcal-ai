@@ -53,7 +53,7 @@ const DesktopLayout: React.FC = () => {
               className="shrink-0 border-r border-border/40 overflow-hidden"
               style={{ backgroundColor: 'hsl(var(--card))' }}
             >
-              <TaskPanel sidebar />
+              <TaskPanel sidebar onClose={() => setSidebarOpen(false)} />
             </motion.aside>
           )}
         </AnimatePresence>
@@ -85,7 +85,7 @@ const DesktopLayout: React.FC = () => {
               className="shrink-0 border-l border-border/40 overflow-hidden"
               style={{ backgroundColor: 'hsl(var(--card))' }}
             >
-              <AISidebarPanel sidebar />
+              <AISidebarPanel sidebar onClose={() => setAiSidebarOpen(false)} />
             </motion.aside>
           )}
         </AnimatePresence>

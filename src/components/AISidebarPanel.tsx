@@ -26,11 +26,12 @@ interface Suggestion {
 
 interface AISidebarPanelProps {
   sidebar?: boolean;
+  onClose?: () => void;
 }
 
-const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
+const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true, onClose }) => {
   const { tasks } = useTaskStore();
-  const { events, addEvent } = useCalendarStore();
+  const { events, addEvent, dateOffset } = useCalendarStore();
   const { scheduleTask } = useTaskStore();
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
@@ -51,8 +52,28 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
       return 0;
     });
 
+    const selectedDate = new Date();
+    selectedDate.setDate(selectedDate.getDate() + dateOffset);
+    const selectedDayOfWeek = (selectedDate.getDay() + 6) % 7; // Monday=0
+    const selectedYear = selectedDate.getFullYear();
+    const selectedMonth = selectedDate.getMonth();
+    const selectedDay = selectedDate.getDate();
+
+    const dayFilteredEvents = events.filter((event) => {
+      if (event.startISO) {
+        const eventDate = new Date(event.startISO);
+        return (
+          eventDate.getFullYear() === selectedYear &&
+          eventDate.getMonth() === selectedMonth &&
+          eventDate.getDate() === selectedDay
+        );
+      }
+      if (event.dayOfWeek !== undefined) return event.dayOfWeek === selectedDayOfWeek;
+      return dateOffset === 0;
+    });
+
     for (const task of sorted) {
-      const slot = findNextFreeSlot(events, task.estimatedMinutes || 60);
+      const slot = findNextFreeSlot(dayFilteredEvents, task.estimatedMinutes || 60);
       if (!slot) continue;
 
       const daysUntilDue = task.dueDate
@@ -63,7 +84,7 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
       if (daysUntilDue !== null && daysUntilDue <= 0) {
         reason = '⚠️ Overdue — schedule now';
       } else if (daysUntilDue !== null && daysUntilDue <= 2) {
-        reason = `Due in ${daysUntilDue} day${daysUntilDue !== 1 ? 's' : ''} — only ${countFreeSlots(events, task.estimatedMinutes || 60)} slots left`;
+        reason = `Due in ${daysUntilDue} day${daysUntilDue !== 1 ? 's' : ''} — only ${countFreeSlots(dayFilteredEvents, task.estimatedMinutes || 60)} slots left`;
       } else if (task.priority === 'High') {
         reason = 'High priority — best to tackle early';
       } else {
@@ -103,7 +124,7 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
     }
 
     // ── 2. CALENDAR GAP SUGGESTIONS ──
-    const realEvents = events.filter((e) => !e.aiGenerated);
+    const realEvents = dayFilteredEvents.filter((e) => !e.aiGenerated);
     if (realEvents.length >= 2) {
       const sortedEvents = [...realEvents].sort(
         (a, b) => (a.startHour * 60 + a.startMin) - (b.startHour * 60 + b.startMin)
@@ -157,7 +178,7 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
 
     // Sort by priority descending
     return result.sort((a, b) => b.priority - a.priority);
-  }, [tasks, events]);
+  }, [tasks, events, dateOffset]);
 
   const visible = suggestions.filter((s) => !dismissed.has(s.id));
 
@@ -191,12 +212,20 @@ const AISidebarPanel: React.FC<AISidebarPanelProps> = ({ sidebar = true }) => {
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'hsl(var(--card))' }}>
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-border/40">
+      <div className="px-4 pt-4 pb-3 border-b border-border/40 relative">
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="absolute top-3 right-3 p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-bold text-foreground tracking-tight">AI Suggestions</h2>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground mr-6">
           {visible.length > 0
             ? `${visible.length} way${visible.length !== 1 ? 's' : ''} to optimize your day`
             : 'Add tasks with due dates to get smart suggestions'}

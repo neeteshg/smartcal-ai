@@ -432,39 +432,6 @@ const DayView: React.FC = () => {
               </motion.button>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <VoiceCommandButton renderTrigger={({ onClick, state: voiceState, micColor }) => (
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={onClick}
-                className="w-10 h-10 rounded-full flex items-center justify-center"
-                style={{
-                  backgroundColor: 'hsl(var(--card))',
-                  border: '1px solid hsl(var(--border))',
-                  boxShadow: voiceState === 'listening' ? '0 0 12px rgba(0, 212, 255, 0.4)' : 'none',
-                }}
-                title="Voice input"
-              >
-                {voiceState === 'processing' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
-                ) : (
-                  <Mic className="w-4 h-4" style={{ color: micColor }} />
-                )}
-              </motion.button>
-            )} />
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowNewEvent(true)}
-              className="w-10 h-10 rounded-full flex items-center justify-center"
-              style={{
-                backgroundColor: 'hsl(var(--card))',
-                border: '1px solid hsl(var(--border))',
-              }}
-              title="New event"
-            >
-              <Plus className="w-4 h-4" style={{ color: 'hsl(var(--primary))' }} />
-            </motion.button>
-          </div>
         </div>
       )}
 

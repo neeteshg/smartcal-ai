@@ -30,9 +30,10 @@ interface TaskPanelProps {
   onHighlightEvent?: (eventId: string) => void;
   /** Render as a full-height sidebar instead of a bottom drawer */
   sidebar?: boolean;
+  onClose?: () => void;
 }
 
-const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false }) => {
+const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false, onClose }) => {
   const { tasks, addTask, updateTask, toggleTask, removeTask, clearCompleted, scheduleTask, unscheduleTask } = useTaskStore();
   const { assignments } = useStudyStore();
   const { events, addEvent } = useCalendarStore();
@@ -441,8 +442,16 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ onHighlightEvent, sidebar = false
     return (
       <div className="h-full flex flex-col" style={{ backgroundColor: 'hsl(var(--card))' }}>
         {/* Header */}
-        <div className="px-4 pt-4 pb-3 border-b border-border/40">
-          <div className="flex items-center justify-between mb-3">
+        <div className="px-4 pt-4 pb-3 border-b border-border/40 relative">
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="absolute top-3 right-3 p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <div className="flex items-center justify-between mb-3 mr-6">
             <h2 className="text-sm font-bold text-foreground tracking-tight">To-Do List</h2>
             <span className="text-[11px] font-medium text-muted-foreground">
               {remaining.length} remaining
