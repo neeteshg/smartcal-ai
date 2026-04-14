@@ -46,6 +46,7 @@ const SettingsScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   } = useProfileStore();
 
   const [section, setSection] = useState<Section>('main');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const goBack = () => {
     if (section !== 'main') setSection('main');
     else if (onBack) onBack();
@@ -160,11 +161,6 @@ const SettingsScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                         <span className="text-sm font-medium" style={{ color: textPrimary }}>{item.label}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        {item.count !== undefined && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ backgroundColor: inputBg, color: textSecondary }}>
-                            {item.count}
-                          </span>
-                        )}
                         <ChevronRight className="w-4 h-4" style={{ color: 'hsl(225 14% 35%)' }} />
                       </div>
                     </motion.button>
