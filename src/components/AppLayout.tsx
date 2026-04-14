@@ -17,22 +17,15 @@ import MealPlannerSheet from './MealPlannerSheet';
 
 const AppLayout: React.FC = () => {
   const { activeTab, showNewEvent, setShowNewEvent } = useCalendarStore();
-  const [sidebarOpen, setSidebarOpen] = useState(false); // Default hidden on mobile
-  const [aiSidebarOpen, setAiSidebarOpen] = useState(false); // Default hidden on mobile
+  const initDesktop = typeof window !== 'undefined' ? window.innerWidth >= 768 : false;
+  const [sidebarOpen, setSidebarOpen] = useState(initDesktop); // Default context-aware
+  const [aiSidebarOpen, setAiSidebarOpen] = useState(initDesktop); // Default context-aware
   const [fabOpen, setFabOpen] = useState(false);
   const [showStudyPlanner, setShowStudyPlanner] = useState(false);
   const [showMealPlanner, setShowMealPlanner] = useState(false);
   const isMobile = useIsMobile();
 
   useKeyboardShortcuts();
-
-  // On desktop, auto-open sidebars initially
-  React.useEffect(() => {
-    if (!isMobile) {
-      setSidebarOpen(true);
-      setAiSidebarOpen(true);
-    }
-  }, [isMobile]);
 
   const renderCenter = () => {
     switch (activeTab) {

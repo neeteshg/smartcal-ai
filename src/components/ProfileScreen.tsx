@@ -154,14 +154,6 @@ const ProfileScreen: React.FC = () => {
               />
               <div className="flex flex-wrap gap-1 text-[11px] mt-0.5 -ml-1">
                 <input 
-                  className="w-[80px] bg-transparent border-none outline-none focus:ring-1 ring-primary/50 rounded px-1 transition-all" 
-                  style={{ color: 'hsl(225 14% 45%)' }} 
-                  value={profile.academicYear}
-                  onChange={(e) => updateProfile({ academicYear: e.target.value as any })}
-                  placeholder="Year"
-                />
-                <span style={{ color: 'hsl(225 14% 45%)' }}>•</span>
-                <input 
                   className="flex-1 min-w-[100px] bg-transparent border-none outline-none focus:ring-1 ring-primary/50 rounded px-1 transition-all" 
                   style={{ color: 'hsl(225 14% 45%)' }} 
                   value={profile.major}

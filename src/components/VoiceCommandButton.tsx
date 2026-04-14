@@ -42,13 +42,13 @@ function parseVoiceInput(input: string): ParsedVoiceEvent | null {
   let location: string | undefined;
 
   // Parse time
-  const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+  const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)/i);
   const time24Match = !timeMatch ? text.match(/(\d{1,2}):(\d{2})/) : null;
 
   if (timeMatch) {
     let h = parseInt(timeMatch[1]);
     const m = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
-    const period = timeMatch[3].toLowerCase();
+    const period = timeMatch[3].toLowerCase().replace(/\./g, '');
     if (period === 'pm' && h < 12) h += 12;
     if (period === 'am' && h === 12) h = 0;
     startHour = h;
@@ -213,24 +213,25 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({ hideButton, ren
     setState('listening');
 
     const recognition = new SpeechRecognitionAPI();
-    recognition.continuous = true;
+    recognition.continuous = false; // Prevents Android Chrome duplicate result bug
     recognition.interimResults = true;
     recognition.lang = 'en-US';
     recognitionRef.current = recognition;
 
     recognition.onresult = (event: any) => {
-      let interim = '';
       let final = '';
+      let interim = '';
       for (let i = 0; i < event.results.length; i++) {
         if (event.results[i].isFinal) {
-          final += event.results[i][0].transcript;
+          final += event.results[i][0].transcript + ' ';
         } else {
           interim += event.results[i][0].transcript;
         }
       }
-      const text = final || interim;
+      const text = (final + interim).trim();
       setTranscript(text);
       transcriptRef.current = text;
+
 
       if (silenceTimer.current) clearTimeout(silenceTimer.current);
       silenceTimer.current = setTimeout(() => {

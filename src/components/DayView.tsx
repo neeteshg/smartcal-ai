@@ -17,7 +17,6 @@ import ConflictResolutionCard from './ConflictResolutionCard';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import TaskPanel from './TaskPanel';
 
-import CaliMascot from './CaliMascot';
 import StreakBadge from './StreakBadge';
 import MilestoneCelebration from './MilestoneCelebration';
 import QuickStudyPopup from './QuickStudyPopup';
@@ -531,7 +530,6 @@ const DayView: React.FC = () => {
       {/* Modals & Overlays */}
       <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
       <NotificationCenter open={showNotifications} onClose={() => setShowNotifications(false)} />
-      <CaliMascot />
       <MilestoneCelebration />
       
       {allConflicts.length > 0 && (
