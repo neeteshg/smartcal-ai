@@ -2,6 +2,8 @@
 
 **An AI-powered calendar companion for students that goes far beyond scheduling.**
 
+🔗 **Live Demo:** [smartcalai.lovable.app](https://smartcalai.lovable.app/)
+
 SmartCal.ai sits on top of your existing Google Calendar and transforms it from a passive notebook into a proactive, intelligent time-management co-pilot — complete with voice input, conflict resolution, burnout prevention, and smart meal/study planning.
 
 ---
